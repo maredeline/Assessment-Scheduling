@@ -69,12 +69,12 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-        <span class="text-slate-500 font-medium">Room:</span>
-        <input id="workspace-room-input" type="text" value="default" onchange="switchWorkspaceRoom(this.value)" class="w-24 bg-transparent font-mono font-bold text-slate-800 focus:outline-none" aria-label="Shared workspace room ID" />
-      </div>
-      <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer">Copy Share Link</button>
-      <button onclick="exportBackupJson()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Export Backup</button>
+        <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          <span class="text-slate-500 font-medium">Room:</span>
+          <input id="workspace-room-input" type="text" value="default" onchange="switchWorkspaceRoom(this.value)" onkeydown="if(event.key==='Enter'){switchWorkspaceRoom(this.value);}" class="w-24 bg-transparent font-mono font-bold text-slate-800 focus:outline-none" aria-label="Shared workspace room ID" />
+        </div>
+        <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer">Copy Share Link</button>
+        <button onclick="exportBackupJson()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Export Backup</button>
         <label class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
           Import Backup
           <input type="file" accept="application/json" onchange="importBackupJson(event)" class="hidden" />
@@ -88,12 +88,12 @@
     <!-- Cohort Tabs Bar -->
     <div class="border-t border-slate-100 bg-slate-50/70">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
-      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Active Cohorts:</span>
-      <div id="cohort-tabs" class="flex items-center gap-1.5 shrink-0"></div>
-      <button onclick="addNewCohort()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 cursor-pointer">+ New Course / Cohort</button>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Active Cohorts:</span>
+        <div id="cohort-tabs" class="flex items-center gap-1.5 shrink-0"></div>
+        <button onclick="addNewCohort()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 cursor-pointer">+ New Course / Cohort</button>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
 
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -346,25 +346,6 @@
       };
     }
 
-    function createArchiveCohort() {
-      return {
-        id: 'c_archive_ga100_nov',
-        code: 'GA100 (Past)',
-        startDate: '16 Nov',
-        instructor: 'Darryl',
-        students: 24,
-        capstoneDate: '18 Nov',
-        assessmentYear: 2026,
-        targetSplit: { c5: 0, c6: 4, c7: 0 },
-        sessions: [
-          { id: 'a_1', dateText: '19 Nov', slot: 'AM', students: 6, assessor: 'Chee Soon' },
-          { id: 'a_2', dateText: '19 Nov', slot: 'PM', students: 6, assessor: 'Alice' },
-          { id: 'a_3', dateText: '20 Nov', slot: 'AM', students: 6, assessor: 'James' },
-          { id: 'a_4', dateText: '20 Nov', slot: 'PM', students: 6, assessor: 'Carissa' },
-        ],
-      };
-    }
-
     function resetGa100Example() {
       const example = createCohort('GA100', 37, '25 Nov', 2026);
       state.cohorts = [example];
@@ -442,11 +423,21 @@
       return DAYS_SHORT[dt.getDay()];
     }
 
+    // Normalize any room name case-insensitively so everyone shares the same room document
+    function normalizeRoomId(raw) {
+      const clean = String(raw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '')
+        .slice(0, 40);
+      return clean || 'default';
+    }
+
     function getRoomId() {
       try {
         const params = new URLSearchParams(window.location.search || '');
-        const room = (params.get(ROOM_PARAM) || '').trim();
-        if (room) return room.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'default';
+        const room = params.get(ROOM_PARAM);
+        if (room) return normalizeRoomId(room);
       } catch (err) {}
       return 'default';
     }
@@ -457,6 +448,16 @@
     let cloudUser = null;
     let unsubscribeCloud = null;
     let isApplyingRemoteState = false;
+    let lastSyncedAt = null;
+
+    function formatSyncTime(ts) {
+      if (!ts) return '';
+      try {
+        return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return '';
+      }
+    }
 
     function setSaveBadge(text, tone = 'ok') {
       const badge = document.getElementById('save-status-badge');
@@ -472,7 +473,11 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        setSaveBadge(cloudUser ? `Synced (${activeRoomId})` : 'Saved locally', cloudUser ? 'sync' : 'ok');
+        const timeStr = formatSyncTime(lastSyncedAt);
+        setSaveBadge(
+          cloudUser ? `Synced (${activeRoomId})${timeStr ? ` · ${timeStr}` : ''}` : 'Saved locally',
+          cloudUser ? 'sync' : 'ok'
+        );
       } catch (err) {
         console.warn('localStorage save failed:', err);
       }
@@ -652,7 +657,7 @@
     }
 
     function switchWorkspaceRoom(nextRoom) {
-      const clean = String(nextRoom || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'default';
+      const clean = normalizeRoomId(nextRoom);
       activeRoomId = clean;
       try {
         const url = new URL(window.location.href);
@@ -1253,7 +1258,7 @@
     };
 
     function getRoomDocRef(db, roomId) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', roomId);
+      return doc(db, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', normalizeRoomId(roomId));
     }
 
     async function connectCloud() {
@@ -1295,11 +1300,13 @@
 
     window.subscribeToWorkspaceRoom = function(roomId) {
       if (!cloudDb || !cloudUser) return;
+      const normalizedRoom = normalizeRoomId(roomId);
+      activeRoomId = normalizedRoom;
       if (unsubscribeCloud) {
         unsubscribeCloud();
         unsubscribeCloud = null;
       }
-      const ref = getRoomDocRef(cloudDb, roomId);
+      const ref = getRoomDocRef(cloudDb, normalizedRoom);
       unsubscribeCloud = onSnapshot(ref, (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
@@ -1314,27 +1321,38 @@
           state.activeCohortId = state.cohorts[0].id;
         }
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        lastSyncedAt = typeof data.updatedAt === 'number' ? data.updatedAt : Date.now();
         render();
-        setSaveBadge(`Synced (${roomId})`, 'sync');
+        const timeStr = formatSyncTime(lastSyncedAt);
+        setSaveBadge(`Synced (${normalizedRoom})${timeStr ? ` · ${timeStr}` : ''}`, 'sync');
         isApplyingRemoteState = false;
       }, (err) => {
         console.warn('Snapshot error:', err);
+        setSaveBadge(`Sync error (${normalizedRoom})`, 'warn');
+        showToast('Cloud read error — check Console');
       });
     };
 
     window.syncStateToCloud = async function() {
       if (!cloudDb || !cloudUser) return;
+      const normalizedRoom = normalizeRoomId(activeRoomId);
+      activeRoomId = normalizedRoom;
       try {
-        const ref = getRoomDocRef(cloudDb, activeRoomId);
+        const ref = getRoomDocRef(cloudDb, normalizedRoom);
+        const now = Date.now();
         await setDoc(ref, {
           activeCohortId: state.activeCohortId,
           blankLinesBetweenDates: Boolean(state.blankLinesBetweenDates),
           cohorts: state.cohorts,
-          updatedAt: Date.now(),
+          updatedAt: now,
         }, { merge: true });
-        setSaveBadge(`Synced (${activeRoomId})`, 'sync');
+        lastSyncedAt = now;
+        const timeStr = formatSyncTime(lastSyncedAt);
+        setSaveBadge(`Synced (${normalizedRoom})${timeStr ? ` · ${timeStr}` : ''}`, 'sync');
       } catch (err) {
         console.warn('Cloud write failed:', err);
+        setSaveBadge(`Sync failed (${normalizedRoom})`, 'warn');
+        showToast('Cloud save failed — exported local copy only');
       }
     };
 
