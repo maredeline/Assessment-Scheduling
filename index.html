@@ -1242,18 +1242,37 @@
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
     const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : '';
+    const manualFirebaseConfig = {
+      apiKey: "AIzaSyAFDiRUnoB9Qsxo8wtY7ACXDCr55o7kzG8",
+      authDomain: "heicoders-assessment-builder.firebaseapp.com",
+      projectId: "heicoders-assessment-builder",
+      storageBucket: "heicoders-assessment-builder.firebasestorage.app",
+      messagingSenderId: "543620099949",
+      appId: "1:543620099949:web:fecb5d8ff1e4ded0233464",
+      measurementId: "G-E60RNJTK07"
+    };
 
     function getRoomDocRef(db, roomId) {
       return doc(db, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', roomId);
     }
 
     async function connectCloud() {
-      if (!rawConfig) {
+      let firebaseConfig = null;
+      if (rawConfig) {
+        try {
+          firebaseConfig = JSON.parse(rawConfig);
+        } catch (err) {
+          firebaseConfig = null;
+        }
+      }
+      if (!firebaseConfig && manualFirebaseConfig && manualFirebaseConfig.apiKey) {
+        firebaseConfig = manualFirebaseConfig;
+      }
+      if (!firebaseConfig) {
         setSaveBadge('Local only', 'warn');
         return;
       }
       try {
-        const firebaseConfig = JSON.parse(rawConfig);
         const app = initializeApp(firebaseConfig);
         cloudAuth = getAuth(app);
         cloudDb = getFirestore(app);
