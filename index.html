@@ -118,7 +118,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">Assessment Schedule Builder</h1>
-            <span id="save-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-violet-500/20 text-violet-200 border border-violet-400/30">Synced (maddie)</span>
+            <span id="save-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-violet-500/20 text-violet-200 border border-violet-400/30">Synced (shared)</span>
           </div>
         </div>
       </div>
@@ -126,8 +126,9 @@
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-violet-300/20 bg-slate-900/70 text-xs">
           <span class="text-slate-400 font-medium">Room:</span>
-          <input id="workspace-room-input" type="text" value="maddie" onchange="switchWorkspaceRoom(this.value)" class="w-24 bg-transparent font-mono font-bold text-white focus:outline-none" aria-label="Shared workspace room ID" />
+          <input id="workspace-room-input" type="text" value="shared" onchange="switchWorkspaceRoom(this.value)" class="w-24 bg-transparent font-mono font-bold text-white focus:outline-none" aria-label="Shared workspace room ID" />
         </div>
+        <span class="px-2 py-1 rounded-lg font-mono text-[10px] bg-slate-900/70 text-slate-400 border border-violet-300/15">v2-aurora</span>
         <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2 rounded-xl border border-violet-300/20 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-100 transition-colors cursor-pointer">Export Backup</button>
         <label class="px-3.5 py-2 rounded-xl border border-violet-300/20 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-100 transition-colors cursor-pointer">
           Import Backup
@@ -362,7 +363,7 @@
     };
 
     function normalizeRoomId(raw) {
-      return String(raw || 'maddie').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'maddie';
+      return String(raw || 'shared').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'shared';
     }
 
     function getRoomFromUrl() {
@@ -371,7 +372,7 @@
         const room = params.get(ROOM_PARAM);
         if (room) return normalizeRoomId(room);
       } catch (err) {}
-      return 'maddie';
+      return 'shared';
     }
 
     function createCohort(code, students, capstoneDate, assessmentYear) {
@@ -533,7 +534,10 @@
     }
 
     function switchWorkspaceRoom(nextRoom) {
-      activeRoomId = normalizeRoomId(nextRoom);
+      activeRoomId = normalizeRoomId(nextRoom || 'shared');
+      try {
+        localStorage.setItem('assessment_schedule_host_room_v1', activeRoomId);
+      } catch (err) {}
       const input = document.getElementById('workspace-room-input');
       if (input) input.value = activeRoomId;
       try {
@@ -890,6 +894,14 @@
         if (!snap.exists()) return;
         const data = snap.data();
         if (!data || !Array.isArray(data.cohorts) || data.cohorts.length === 0) return;
+        const isLegacyDarrylSeed =
+          data.cohorts.length === 1 &&
+          data.cohorts[0]?.instructor === 'Darryl' &&
+          data.cohorts[0]?.startDate === '23 Nov';
+        if (isLegacyDarrylSeed && !lastSyncedAt) {
+          window.syncStateToCloud();
+          return;
+        }
         isApplyingRemoteState = true;
         state = {
           activeCohortId: data.activeCohortId || data.cohorts[0].id,
