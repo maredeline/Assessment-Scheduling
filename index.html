@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assessment Schedule Builder & Multi-Cohort Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700 no-print">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">Schedule copied to clipboard!</span>
+  </div>
+
+  <!-- Shareable Link Modal -->
+  <div id="share-link-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Shareable Schedule Link</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Anyone who opens this link sees your current cohorts and sessions immediately. Click <strong>Copy Share Link</strong> again after edits to generate a fresh link.</p>
+        </div>
+        <button onclick="closeShareLinkModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Close modal">✕</button>
+      </div>
+      <textarea id="share-link-textarea" readonly rows="3" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <p id="share-link-status" class="text-xs font-medium text-emerald-700 hidden"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeShareLinkModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Close</button>
+        <button onclick="copyShareLinkFromModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-xs no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-mono font-bold text-sm shrink-0">AS</div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Assessment Schedule Builder</h1>
+            <span id="save-status-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Saved locally</span>
+          </div>
+          <p class="text-xs text-slate-500">Multi-course cohort planner &amp; 5/6/7 slot partitioner</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        <span class="text-slate-500 font-medium">Room:</span>
+        <input id="workspace-room-input" type="text" value="default" onchange="switchWorkspaceRoom(this.value)" class="w-24 bg-transparent font-mono font-bold text-slate-800 focus:outline-none" aria-label="Shared workspace room ID" />
+      </div>
+      <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer">Copy Share Link</button>
+      <button onclick="exportBackupJson()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Export Backup</button>
+        <label class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
+          Import Backup
+          <input type="file" accept="application/json" onchange="importBackupJson(event)" class="hidden" />
+        </label>
+        <button onclick="duplicateActiveCohort()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Duplicate Cohort</button>
+        <button onclick="resetGa100Example()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Reset GA100 example</button>
+        <button onclick="deleteActiveCohort()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition-colors cursor-pointer">Delete Cohort</button>
+      </div>
+    </div>
+
+    <!-- Cohort Tabs Bar -->
+    <div class="border-t border-slate-100 bg-slate-50/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Active Cohorts:</span>
+      <div id="cohort-tabs" class="flex items-center gap-1.5 shrink-0"></div>
+      <button onclick="addNewCohort()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 cursor-pointer">+ New Course / Cohort</button>
+    </div>
+  </div>
+</header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Cohort Tracking Overview -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Cohort Tracking Overview</h2>
+        </div>
+        <span id="overview-summary" class="font-mono text-xs text-slate-500">1 cohort · 6 total sessions</span>
+      </div>
+      <div id="overview-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Cohort Setup, Partitioner, Allocation Tracker & Sessions -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Step 1: Cohort & Capstone Details -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 1</span>
+              <h2 class="text-base font-bold text-slate-900">Cohort &amp; Capstone Details</h2>
+            </div>
+            <span id="header-warning-pill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">0 Warnings</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <label for="cohort-code" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Course / Cohort Code</label>
+              <input id="cohort-code" type="text" oninput="updateCohortField('code', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div class="flex flex-wrap gap-1 pt-1">
+                <button type="button" onclick="setPresetCode('GA100')" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">GA100</button>
+                <button type="button" onclick="setPresetCode('GA200')" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">GA200</button>
+                <button type="button" onclick="setPresetCode('AI100')" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">AI100</button>
+                <button type="button" onclick="setPresetCode('AI200')" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">AI200</button>
+                <button type="button" onclick="setPresetCode('DA100')" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">DA100</button>
+                <button type="button" onclick="setPresetCode('DM100')" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">DM100</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="cohort-start-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Cohort Start Date</label>
+                <span id="cohort-start-weekday" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-600">Mon</span>
+              </div>
+              <input id="cohort-start-date" type="text" placeholder="e.g. 28 Dec" oninput="updateCohortField('startDate', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="instructor-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Instructor Name</label>
+              <input id="instructor-name" type="text" placeholder="e.g. Waseem" oninput="updateCohortField('instructor', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div class="space-y-1.5 sm:col-span-2">
+              <div class="flex items-center justify-between">
+                <label for="capstone-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Final Capstone Project Date</label>
+                <span id="capstone-weekday" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-600">Fri</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="capstone-date" type="text" placeholder="e.g. 25 Nov" oninput="updateCohortField('capstoneDate', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="capstone-date-picker" type="date" onchange="syncCapstoneDatePicker(this.value)" aria-label="Pick Final Capstone Project Date" class="w-36 shrink-0 px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="total-students" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Students</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="stepStudents(-1)" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 font-mono font-bold text-slate-700 cursor-pointer">-</button>
+                <input id="total-students" type="number" min="1" max="500" oninput="updateCohortField('students', Math.max(1, Number(this.value) || 1))" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="button" onclick="stepStudents(1)" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 font-mono font-bold text-slate-700 cursor-pointer">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 / 6 / 7 Partitioner -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Select Target Slot Partition</span>
+              <span class="text-xs text-slate-400">(max 7 students per slot)</span>
+              <span id="split-count" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">0 splits</span>
+            </div>
+            <span id="partition-equation-pill" class="px-3 py-1 rounded-xl font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              24 = 6x4
+            </span>
+          </div>
+          <div id="split-options" class="flex flex-wrap gap-2"></div>
+        </section>
+
+        <!-- Allocation Tracker Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Allocation Tracker</h2>
+              <span id="allocation-summary-pill" class="px-3 py-1 rounded-full font-mono text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Allocated: 24 / 24 students | 4 of 4 sessions
+              </span>
+            </div>
+            <span id="allocation-target-label" class="font-mono text-xs sm:text-sm font-semibold text-slate-500">
+              Target: 6×4
+            </span>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="allocation-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 100%;"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div id="slot-card-5" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1">
+              <div class="font-mono text-xs font-semibold text-slate-600">5-pax slots</div>
+              <div id="slot-count-5" class="font-mono text-lg font-bold text-slate-900">0 / 0</div>
+            </div>
+            <div id="slot-card-6" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1">
+              <div class="font-mono text-xs font-semibold text-slate-600">6-pax slots</div>
+              <div id="slot-count-6" class="font-mono text-lg font-bold text-slate-900">4 / 4</div>
+            </div>
+            <div id="slot-card-7" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1">
+              <div class="font-mono text-xs font-semibold text-slate-600">7-pax slots</div>
+              <div id="slot-count-7" class="font-mono text-lg font-bold text-slate-900">0 / 0</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Assessment Sessions Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 2</span>
+              <h2 class="text-base font-bold text-slate-900">Assessment Sessions</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="autoSortSessionsByDate()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Auto-Sort by Date</button>
+              <button type="button" onclick="addSession()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">+ Add Session</button>
+            </div>
+          </div>
+
+          <!-- Assessors in Cohort & Quick Add After Capstone -->
+          <div class="px-5 py-3.5 bg-slate-50/40 border-b border-slate-100 space-y-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Assessors in Cohort:</span>
+              <div id="assessor-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 mr-1">Quick Add After Capstone:</span>
+              <div id="quick-add-capstone-buttons" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <div id="sessions-list" class="p-4 space-y-2.5"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Sticky Zoom Preview, Flags & Rules -->
+      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+
+        <!-- Zoom Assessment Scheduling Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="bg-slate-950 text-white px-5 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h2 class="text-sm font-bold tracking-tight">Zoom assessment scheduling</h2>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer select-none">
+              <input id="blank-lines-checkbox" type="checkbox" checked onchange="toggleBlankLines(this.checked)" class="rounded border-slate-600 text-indigo-500 focus:ring-indigo-500" />
+              <span>Blank lines between dates</span>
+            </label>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <pre id="zoom-preview-text" class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 font-mono text-xs sm:text-[13px] text-slate-800 whitespace-pre-wrap leading-relaxed min-h-[200px]"></pre>
+
+            <div class="space-y-2.5 no-print">
+              <button type="button" onclick="copyActiveSchedule()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition-colors cursor-pointer">
+                Copy Active Schedule
+              </button>
+              <button type="button" id="copy-all-cohorts-btn" onclick="copyAllCohortsCombined()" class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-bold transition-colors cursor-pointer">
+                Copy All Cohorts Combined (1)
+              </button>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="copyTableText()" class="py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Copy Table</button>
+                <button type="button" onclick="downloadTxt()" class="py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Download .TXT</button>
+                <button type="button" onclick="window.print()" class="py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Print / PDF</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scheduling Flags -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Scheduling Flags</h2>
+            <span id="flags-count-badge" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-emerald-700">0</span>
+          </div>
+          <ul id="flags-list" class="space-y-2 text-xs"></ul>
+        </section>
+
+        <!-- Company Scheduling Rules -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Company Scheduling Rules</h2>
+          <ul class="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+            <li>Max <strong>7 students</strong> per assessment slot (5, 6, or 7 allowed).</li>
+            <li>Maximum <strong>1 Night session</strong> allowed per cohort.</li>
+            <li><strong>Saturday Night</strong> is unavailable (use AM or PM on Saturdays).</li>
+            <li>Assessments must occur on or after the <strong>Final Capstone Project</strong> date.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'assessment_schedule_builder_v1';
+    const HASH_PREFIX = '#s=';
+    const ROOM_PARAM = 'room';
+    const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MONTH_MAP = {
+      jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+      apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+      aug: 7, august: 7, sep: 8, sept: 8, september: 8, oct: 9, october: 9,
+      nov: 10, november: 10, dec: 11, december: 11
+    };
+
+    function createCohort(code, students, capstoneDate, assessmentYear) {
+      return {
+        id: 'c_' + Math.random().toString(36).slice(2, 9),
+        code: code || 'GA100',
+        startDate: '23 Nov',
+        instructor: 'Darryl',
+        students: Number(students) || 37,
+        capstoneDate: capstoneDate || '25 Nov',
+        assessmentYear: Number(assessmentYear) || 2026,
+        targetSplit: { c5: 5, c6: 2, c7: 0 },
+        sessions: [
+          { id: 's_1', dateText: '26 Nov', slot: 'AM', students: 6, assessor: 'Chee Soon' },
+          { id: 's_2', dateText: '26 Nov', slot: 'PM', students: 6, assessor: 'Chee Soon' },
+          { id: 's_3', dateText: '26 Nov', slot: 'Night', students: 6, assessor: 'James' },
+          { id: 's_4', dateText: '27 Nov', slot: 'AM', students: 6, assessor: 'Alice' },
+          { id: 's_5', dateText: '27 Nov', slot: 'PM', students: 6, assessor: 'Alice' },
+          { id: 's_6', dateText: '28 Nov', slot: 'AM', students: 7, assessor: 'Carissa' },
+        ],
+      };
+    }
+
+    function createArchiveCohort() {
+      return {
+        id: 'c_archive_ga100_nov',
+        code: 'GA100 (Past)',
+        startDate: '16 Nov',
+        instructor: 'Darryl',
+        students: 24,
+        capstoneDate: '18 Nov',
+        assessmentYear: 2026,
+        targetSplit: { c5: 0, c6: 4, c7: 0 },
+        sessions: [
+          { id: 'a_1', dateText: '19 Nov', slot: 'AM', students: 6, assessor: 'Chee Soon' },
+          { id: 'a_2', dateText: '19 Nov', slot: 'PM', students: 6, assessor: 'Alice' },
+          { id: 'a_3', dateText: '20 Nov', slot: 'AM', students: 6, assessor: 'James' },
+          { id: 'a_4', dateText: '20 Nov', slot: 'PM', students: 6, assessor: 'Carissa' },
+        ],
+      };
+    }
+
+    function resetGa100Example() {
+      const example = createCohort('GA100', 37, '25 Nov', 2026);
+      state.cohorts = [example];
+      state.activeCohortId = example.id;
+      saveState();
+      render();
+      showToast('Reset GA100 example');
+    }
+
+    let state = {
+      activeCohortId: null,
+      blankLinesBetweenDates: true,
+      cohorts: [createCohort('GA100', 37, '25 Nov', 2026)],
+    };
+    state.activeCohortId = state.cohorts[0].id;
+
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+
+    function getActiveCohort() {
+      return state.cohorts.find(c => c.id === state.activeCohortId) || state.cohorts[0];
+    }
+
+    function parseFlexibleDate(text, fallbackYear) {
+      if (!text) return null;
+      const year = Number(fallbackYear) || 2026;
+      const cleaned = String(text).trim().toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ');
+      if (!cleaned) return null;
+
+      const isoMatch = cleaned.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (isoMatch) {
+        const y = Number(isoMatch[1]);
+        const m = Number(isoMatch[2]) - 1;
+        const d = Number(isoMatch[3]);
+        const dt = new Date(y, m, d);
+        return (dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d) ? dt : null;
+      }
+
+      const dayMonthMatch = cleaned.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)(?:\s+(\d{4}))?$/);
+      if (dayMonthMatch) {
+        const d = Number(dayMonthMatch[1]);
+        const m = MONTH_MAP[dayMonthMatch[2]];
+        const y = dayMonthMatch[3] ? Number(dayMonthMatch[3]) : year;
+        if (m !== undefined) {
+          const dt = new Date(y, m, d);
+          return (dt.getMonth() === m && dt.getDate() === d) ? dt : null;
+        }
+      }
+
+      const monthDayMatch = cleaned.match(/^([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$/);
+      if (monthDayMatch) {
+        const m = MONTH_MAP[monthDayMatch[1]];
+        const d = Number(monthDayMatch[2]);
+        const y = monthDayMatch[3] ? Number(monthDayMatch[3]) : year;
+        if (m !== undefined) {
+          const dt = new Date(y, m, d);
+          return (dt.getMonth() === m && dt.getDate() === d) ? dt : null;
+        }
+      }
+
+      return null;
+    }
+
+    function formatShortDay(dt) {
+      if (!dt || !(dt instanceof Date) || Number.isNaN(dt.getTime())) return '—';
+      return DAYS_SHORT[dt.getDay()];
+    }
+
+    function getRoomId() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const room = (params.get(ROOM_PARAM) || '').trim();
+        if (room) return room.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'default';
+      } catch (err) {}
+      return 'default';
+    }
+
+    let activeRoomId = getRoomId();
+    let cloudDb = null;
+    let cloudAuth = null;
+    let cloudUser = null;
+    let unsubscribeCloud = null;
+    let isApplyingRemoteState = false;
+
+    function setSaveBadge(text, tone = 'ok') {
+      const badge = document.getElementById('save-status-badge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = tone === 'sync'
+        ? 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200'
+        : tone === 'warn'
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200'
+          : 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setSaveBadge(cloudUser ? `Synced (${activeRoomId})` : 'Saved locally', cloudUser ? 'sync' : 'ok');
+      } catch (err) {
+        console.warn('localStorage save failed:', err);
+      }
+      if (!isApplyingRemoteState && window.syncStateToCloud) {
+        window.syncStateToCloud();
+      }
+    }
+
+    function encodeSnapshot() {
+      try {
+        const json = JSON.stringify(state);
+        return btoa(unescape(encodeURIComponent(json)));
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function decodeSnapshot(encoded) {
+      try {
+        const json = decodeURIComponent(escape(atob(encoded)));
+        const parsed = JSON.parse(json);
+        if (parsed && Array.isArray(parsed.cohorts) && parsed.cohorts.length > 0) {
+          return parsed;
+        }
+      } catch (err) {
+        console.warn('Snapshot decode failed:', err);
+      }
+      return null;
+    }
+
+    function loadInitialState() {
+      try {
+        const hash = window.location.hash || '';
+        if (hash.startsWith(HASH_PREFIX)) {
+          const decoded = decodeSnapshot(hash.slice(HASH_PREFIX.length));
+          if (decoded) {
+            state = decoded;
+            state.activeCohortId = state.cohorts.some(c => c.id === state.activeCohortId)
+              ? state.activeCohortId
+              : state.cohorts[0].id;
+            saveState();
+            return;
+          }
+        }
+      } catch (err) {}
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.cohorts) && parsed.cohorts.length > 0) {
+            state = parsed;
+            state.activeCohortId = state.cohorts.some(c => c.id === state.activeCohortId)
+              ? state.activeCohortId
+              : state.cohorts[0].id;
+          }
+        }
+      } catch (err) {}
+    }
+
+    function copyTextSafe(text, feedback) {
+      if (!text) return false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      if (feedback) showToast(ok ? feedback : 'Link ready in popup — copy manually if needed.');
+      return ok;
+    }
+
+    function copyShareLink() {
+      const encoded = encodeSnapshot();
+      const hash = `${HASH_PREFIX}${encoded}`;
+      let url = hash;
+      let hasRealUrl = false;
+      try {
+        const href = window.location.href || '';
+        if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('file://')) {
+          const base = href.split('#')[0].split('?')[0];
+          url = `${base}?${ROOM_PARAM}=${encodeURIComponent(activeRoomId)}${hash}`;
+          hasRealUrl = true;
+        }
+        window.history.replaceState(null, '', `?${ROOM_PARAM}=${encodeURIComponent(activeRoomId)}${hash}`);
+      } catch (err) {}
+
+      const copied = copyTextSafe(url, 'Share link copied!');
+      const modal = document.getElementById('share-link-modal');
+      const textarea = document.getElementById('share-link-textarea');
+      const status = document.getElementById('share-link-status');
+      if (textarea) textarea.value = url;
+      if (status) {
+        status.textContent = hasRealUrl
+          ? (copied ? `Copied live link for room "${activeRoomId}". Anyone who opens it sees your schedules.` : 'Select and copy the link below.')
+          : 'You are in a sandboxed preview (no real URL). Host this HTML file (e.g., GitHub Pages / Netlify) so copying gives a full shareable URL.';
+        status.classList.remove('hidden');
+      }
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function copyShareLinkFromModal() {
+      const textarea = document.getElementById('share-link-textarea');
+      if (!textarea || !textarea.value) return;
+      const ok = copyTextSafe(textarea.value, 'Share link copied!');
+      const status = document.getElementById('share-link-status');
+      if (status) {
+        status.textContent = ok ? 'Copied to clipboard.' : 'Press Ctrl/Cmd+C to copy.';
+        status.classList.remove('hidden');
+      }
+    }
+
+    function closeShareLinkModal() {
+      const modal = document.getElementById('share-link-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `assessment-schedules-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || !Array.isArray(parsed.cohorts) || parsed.cohorts.length === 0) {
+            showToast('Invalid backup JSON');
+            return;
+          }
+          state = parsed;
+          state.activeCohortId = state.cohorts[0].id;
+          saveState();
+          render();
+          showToast('Imported backup');
+        } catch (err) {
+          showToast('Could not read JSON file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function addNewCohort() {
+      const nextNum = state.cohorts.length + 1;
+      const c = createCohort(`GA${nextNum}00`, 24, '18 Dec', 2026);
+      state.cohorts.push(c);
+      state.activeCohortId = c.id;
+      saveState();
+      render();
+    }
+
+    function switchWorkspaceRoom(nextRoom) {
+      const clean = String(nextRoom || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'default';
+      activeRoomId = clean;
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set(ROOM_PARAM, activeRoomId);
+        window.history.replaceState(null, '', url.toString());
+      } catch (err) {}
+      const input = document.getElementById('workspace-room-input');
+      if (input) input.value = activeRoomId;
+      if (window.subscribeToWorkspaceRoom) {
+        window.subscribeToWorkspaceRoom(activeRoomId);
+      }
+      showToast(`Switched to room "${activeRoomId}"`);
+    }
+
+    function duplicateActiveCohort() {
+      const src = getActiveCohort();
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = 'c_' + Math.random().toString(36).slice(2, 9);
+      copy.code = `${src.code} Copy`;
+      copy.sessions = copy.sessions.map((s, i) => ({ ...s, id: `s_${Date.now()}_${i}` }));
+      state.cohorts.push(copy);
+      state.activeCohortId = copy.id;
+      saveState();
+      render();
+      showToast(`Duplicated ${src.code}`);
+    }
+
+    function deleteActiveCohort() {
+      if (state.cohorts.length <= 1) {
+        showToast('At least one cohort is required');
+        return;
+      }
+      state.cohorts = state.cohorts.filter(c => c.id !== state.activeCohortId);
+      state.activeCohortId = state.cohorts[0].id;
+      saveState();
+      render();
+      showToast('Cohort deleted');
+    }
+
+    function setPresetCode(code) {
+      updateCohortField('code', code);
+      render();
+    }
+
+    function updateCohortField(field, value) {
+      const cohort = getActiveCohort();
+      cohort[field] = value;
+      saveState();
+      renderAllocationTracker();
+      renderFlagsAndZoom();
+      renderTabs();
+    }
+
+    function syncCapstoneDatePicker(isoValue) {
+      if (!isoValue) return;
+      const parts = isoValue.split('-').map(Number);
+      if (parts.length !== 3) return;
+      const [year, month, day] = parts;
+      const cohort = getActiveCohort();
+      cohort.assessmentYear = year;
+      cohort.capstoneDate = `${day} ${MONTHS_SHORT[month - 1]}`;
+      saveState();
+      render();
+    }
+
+    function stepStudents(delta) {
+      const cohort = getActiveCohort();
+      cohort.students = Math.max(1, Math.min(500, (Number(cohort.students) || 24) + delta));
+      saveState();
+      render();
+    }
+
+    function computeSplits(total) {
+      const splits = [];
+      const max7 = Math.floor(total / 7);
+      for (let c7 = 0; c7 <= max7; c7++) {
+        const rem7 = total - c7 * 7;
+        const max6 = Math.floor(rem7 / 6);
+        for (let c6 = 0; c6 <= max6; c6++) {
+          const rem6 = rem7 - c6 * 6;
+          if (rem6 % 5 === 0) {
+            const c5 = rem6 / 5;
+            splits.push({ c5, c6, c7, totalSessions: c5 + c6 + c7 });
+          }
+        }
+      }
+      splits.sort((a, b) => a.totalSessions - b.totalSessions || b.c7 - a.c7 || b.c6 - a.c6 || b.c5 - a.c5);
+      return splits;
+    }
+
+    function applySplit(c5, c6, c7) {
+      const cohort = getActiveCohort();
+      cohort.targetSplit = { c5, c6, c7 };
+      const groups = [];
+      for (let i = 0; i < c5; i++) groups.push(5);
+      for (let i = 0; i < c6; i++) groups.push(6);
+      for (let i = 0; i < c7; i++) groups.push(7);
+
+      const existing = cohort.sessions || [];
+      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2026, 10, 25);
+      const slots = ['AM', 'PM', 'Night'];
+      cohort.sessions = groups.map((pax, idx) => {
+        const dayOffset = 1 + Math.floor(idx / 2);
+        const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + dayOffset);
+        const defaultDate = `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`;
+        const defaultSlot = dt.getDay() === 6 && slots[idx % 3] === 'Night' ? 'AM' : slots[idx % 3];
+        return {
+          id: existing[idx]?.id || `s_${Date.now()}_${idx}`,
+          dateText: existing[idx]?.dateText || defaultDate,
+          slot: existing[idx]?.slot || defaultSlot,
+          students: pax,
+          assessor: existing[idx]?.assessor || '',
+        };
+      });
+      saveState();
+      render();
+      showToast('Applied session split');
+    }
+
+    function addSessionAfterCapstone(dayOffset) {
+      const cohort = getActiveCohort();
+      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2026, 10, 25);
+      const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + dayOffset);
+      cohort.sessions.push({
+        id: 's_' + Math.random().toString(36).slice(2, 8),
+        dateText: `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`,
+        slot: 'AM',
+        students: 6,
+        assessor: '',
+      });
+      saveState();
+      render();
+    }
+
+    function syncSessionDatePicker(sessionId, isoValue) {
+      if (!isoValue) return;
+      const parts = isoValue.split('-').map(Number);
+      if (parts.length !== 3) return;
+      const [year, month, day] = parts;
+      const cohort = getActiveCohort();
+      cohort.assessmentYear = year;
+      updateSession(sessionId, 'dateText', `${day} ${MONTHS_SHORT[month - 1]}`);
+      renderSessions();
+    }
+
+    function autoSortSessionsByDate() {
+      const cohort = getActiveCohort();
+      const slotOrder = { AM: 0, PM: 1, Night: 2 };
+      cohort.sessions.sort((a, b) => {
+        const da = parseFlexibleDate(a.dateText, cohort.assessmentYear);
+        const db = parseFlexibleDate(b.dateText, cohort.assessmentYear);
+        const ta = da ? da.getTime() : Number.MAX_SAFE_INTEGER;
+        const tb = db ? db.getTime() : Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+        return (slotOrder[a.slot] ?? 9) - (slotOrder[b.slot] ?? 9);
+      });
+      saveState();
+      render();
+      showToast('Sorted sessions by date');
+    }
+
+    function addSession() {
+      const cohort = getActiveCohort();
+      cohort.sessions.push({
+        id: 's_' + Math.random().toString(36).slice(2, 8),
+        dateText: '2 Jan',
+        slot: 'AM',
+        students: 6,
+        assessor: '',
+      });
+      saveState();
+      render();
+    }
+
+    function removeSession(id) {
+      const cohort = getActiveCohort();
+      cohort.sessions = cohort.sessions.filter(s => s.id !== id);
+      saveState();
+      render();
+    }
+
+    function updateSession(id, field, value) {
+      const cohort = getActiveCohort();
+      const s = cohort.sessions.find(item => item.id === id);
+      if (!s) return;
+      s[field] = field === 'students' ? Math.max(1, Number(value) || 1) : value;
+      saveState();
+      renderAllocationTracker();
+      renderFlagsAndZoom();
+    }
+
+    function toggleBlankLines(checked) {
+      state.blankLinesBetweenDates = Boolean(checked);
+      saveState();
+      renderFlagsAndZoom();
+    }
+
+    function formatCohortZoomText(cohort) {
+      const lines = [];
+      lines.push(`${cohort.code || 'COHORT'} ${cohort.startDate || ''} - ${cohort.instructor || ''}`.trim());
+      lines.push(`Final capstone project - ${cohort.capstoneDate || ''}`);
+      const split = cohort.targetSplit || { c5: 0, c6: 0, c7: 0 };
+      const parts = [];
+      if (split.c5) parts.push(`5x${split.c5}`);
+      if (split.c6) parts.push(`6x${split.c6}`);
+      if (split.c7) parts.push(`7x${split.c7}`);
+      lines.push(`${cohort.students || 0} = ${parts.length ? parts.join(' + ') : 'custom'}`);
+      lines.push('');
+
+      const sessions = cohort.sessions || [];
+      let prevDateKey = '';
+      sessions.forEach(s => {
+        const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
+        const dayStr = dt ? `${formatShortDay(dt)} ` : '';
+        const dateKey = s.dateText || '';
+        if (state.blankLinesBetweenDates && prevDateKey && prevDateKey !== dateKey) {
+          lines.push('');
+        }
+        prevDateKey = dateKey;
+        const assessorPart = s.assessor ? ` - ${s.assessor}` : '';
+        lines.push(`${dayStr}${dateKey} - ${s.slot || 'AM'} - ${s.students || 6}${assessorPart}`);
+      });
+
+      return lines.join('\n');
+    }
+
+    function copyActiveSchedule() {
+      const cohort = getActiveCohort();
+      copyTextSafe(formatCohortZoomText(cohort), 'Copied active schedule!');
+    }
+
+    function copyAllCohortsCombined() {
+      const combined = state.cohorts.map(c => formatCohortZoomText(c)).join('\n\n---\n\n');
+      copyTextSafe(combined, `Copied all ${state.cohorts.length} cohorts!`);
+    }
+
+    function copyTableText() {
+      const cohort = getActiveCohort();
+      const rows = (cohort.sessions || []).map(s => {
+        const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
+        return [formatShortDay(dt), s.dateText || '', s.slot || 'AM', s.students || 6, s.assessor || ''].join('\t');
+      });
+      copyTextSafe(['Day\tDate\tSlot\tStudents\tAssessor', ...rows].join('\n'), 'Copied table!');
+    }
+
+    function downloadTxt() {
+      const cohort = getActiveCohort();
+      const blob = new Blob([formatCohortZoomText(cohort)], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(cohort.code || 'cohort').toLowerCase()}-schedule.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .TXT');
+    }
+
+    function renderOverview() {
+      const totalSessions = state.cohorts.reduce((sum, c) => sum + (c.sessions?.length || 0), 0);
+      const summaryEl = document.getElementById('overview-summary');
+      if (summaryEl) {
+        summaryEl.textContent = `${state.cohorts.length} ${state.cohorts.length === 1 ? 'cohort' : 'cohorts'} · ${totalSessions} total sessions`;
+      }
+      const cardsEl = document.getElementById('overview-cards');
+      if (!cardsEl) return;
+      cardsEl.innerHTML = state.cohorts.map(c => {
+        const isActive = c.id === state.activeCohortId;
+        const count = c.sessions?.length || 0;
+        const allocated = (c.sessions || []).reduce((s, item) => s + (Number(item.students) || 0), 0);
+        const isComplete = allocated === (Number(c.students) || 0) && count > 0;
+        const pct = Math.min(100, Math.round((allocated / Math.max(1, Number(c.students) || 1)) * 100));
+        return `
+          <button type="button" onclick="state.activeCohortId='${c.id}'; render();"
+            class="text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+              isActive ? 'border-indigo-500 bg-indigo-50/30 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white hover:border-slate-300'
+            }">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold text-slate-900">${c.code || 'Cohort'} · ${c.instructor || 'Instructor'}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                isComplete ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
+              }">${isComplete ? 'Complete' : `${allocated}/${c.students}`}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+              <span>Capstone: ${c.capstoneDate || '—'}</span>
+              <span>${count} sessions</span>
+            </div>
+            <div class="mt-2 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width: ${pct}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('cohort-tabs');
+      container.innerHTML = state.cohorts.map(c => {
+        const active = c.id === state.activeCohortId;
+        const count = c.sessions?.length || 0;
+        return `
+          <button type="button" onclick="state.activeCohortId='${c.id}'; render();"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+              active ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+            }">${c.code || 'Cohort'} (${count})</button>
+        `;
+      }).join('');
+    }
+
+    function renderCohortForm() {
+      const c = getActiveCohort();
+      document.getElementById('cohort-code').value = c.code || '';
+      document.getElementById('cohort-start-date').value = c.startDate || '';
+      document.getElementById('instructor-name').value = c.instructor || '';
+      document.getElementById('capstone-date').value = c.capstoneDate || '';
+      document.getElementById('total-students').value = c.students || 24;
+      document.getElementById('blank-lines-checkbox').checked = Boolean(state.blankLinesBetweenDates);
+
+      const startDt = parseFlexibleDate(c.startDate, c.assessmentYear);
+      const capDt = parseFlexibleDate(c.capstoneDate, c.assessmentYear);
+      document.getElementById('cohort-start-weekday').textContent = formatShortDay(startDt);
+      document.getElementById('capstone-weekday').textContent = formatShortDay(capDt);
+
+      const pickerEl = document.getElementById('capstone-date-picker');
+      if (pickerEl && capDt) {
+        const y = capDt.getFullYear();
+        const m = String(capDt.getMonth() + 1).padStart(2, '0');
+        const d = String(capDt.getDate()).padStart(2, '0');
+        pickerEl.value = `${y}-${m}-${d}`;
+      }
+    }
+
+    function renderSplits() {
+      const c = getActiveCohort();
+      const splits = computeSplits(Number(c.students) || 0);
+      document.getElementById('split-count').textContent = `${splits.length} ${splits.length === 1 ? 'split' : 'splits'}`;
+      const sp = c.targetSplit || { c5: 0, c6: 0, c7: 0 };
+
+      const eqPill = document.getElementById('partition-equation-pill');
+      if (eqPill) {
+        const eqParts = [];
+        if (sp.c5) eqParts.push(`5x${sp.c5}`);
+        if (sp.c6) eqParts.push(`6x${sp.c6}`);
+        if (sp.c7) eqParts.push(`7x${sp.c7}`);
+        eqPill.textContent = `${c.students || 0} = ${eqParts.length ? eqParts.join(' + ') : 'custom'}`;
+      }
+      const container = document.getElementById('split-options');
+      if (splits.length === 0) {
+        container.innerHTML = `<div class="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">No exact 5/6/7 split for ${c.students} students.</div>`;
+        return;
+      }
+      container.innerHTML = splits.map(splitItem => {
+        const label = [splitItem.c5 && `5x${splitItem.c5}`, splitItem.c6 && `6x${splitItem.c6}`, splitItem.c7 && `7x${splitItem.c7}`].filter(Boolean).join(' + ');
+        const isCurrent = c.targetSplit?.c5 === splitItem.c5 && c.targetSplit?.c6 === splitItem.c6 && c.targetSplit?.c7 === splitItem.c7;
+        return `
+          <button type="button" onclick="applySplit(${splitItem.c5}, ${splitItem.c6}, ${splitItem.c7})"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer ${
+              isCurrent
+                ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                : 'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40'
+            }">
+            <span>${label}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+              isCurrent ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'
+            }">${splitItem.totalSessions}s</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSessions() {
+      const cohort = getActiveCohort();
+      const listEl = document.getElementById('sessions-list');
+      const sessions = cohort.sessions || [];
+
+      const assessors = Array.from(new Set(sessions.map(s => (s.assessor || '').trim()).filter(Boolean)));
+      const chipsEl = document.getElementById('assessor-chips');
+      if (chipsEl) {
+        chipsEl.innerHTML = assessors.length
+          ? assessors.map(name => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">${name}</span>`).join('')
+          : `<span class="text-xs text-slate-400">No assessors assigned yet</span>`;
+      }
+
+      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2026, 10, 25);
+      const quickEl = document.getElementById('quick-add-capstone-buttons');
+      if (quickEl) {
+        quickEl.innerHTML = [1, 2, 3, 4].map(d => {
+          const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + d);
+          const isSat = dt.getDay() === 6;
+          return `
+            <button type="button" onclick="addSessionAfterCapstone(${d})"
+              class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold cursor-pointer ${
+                isSat ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50'
+              }">+${d}d: ${DAYS_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}</button>
+          `;
+        }).join('');
+      }
+
+      listEl.innerHTML = sessions.map(s => {
+        const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
+        const dayStr = formatShortDay(dt);
+        const isSat = dt && dt.getDay() === 6;
+        const isSatNight = isSat && s.slot === 'Night';
+        const isoVal = dt
+          ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+          : '';
+        return `
+          <div class="p-3 rounded-xl border ${isSatNight ? 'border-rose-300 bg-rose-50/50' : isSat ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200 bg-slate-50/40'} space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-1 rounded-lg font-mono text-xs font-bold ${isSat ? 'bg-amber-100 text-amber-900' : 'bg-slate-200/70 text-slate-700'}">${dayStr}</span>
+              <input type="text" value="${s.dateText || ''}" onchange="updateSession('${s.id}', 'dateText', this.value); renderSessions();"
+                class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-semibold" />
+              <input type="date" value="${isoVal}" onchange="syncSessionDatePicker('${s.id}', this.value)"
+                class="w-28 px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs cursor-pointer" />
+              <select onchange="updateSession('${s.id}', 'slot', this.value); renderSessions();" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                <option value="AM" ${s.slot === 'AM' ? 'selected' : ''}>AM</option>
+                <option value="PM" ${s.slot === 'PM' ? 'selected' : ''}>PM</option>
+                <option value="Night" ${s.slot === 'Night' ? 'selected' : ''}>Night</option>
+              </select>
+              <input type="number" min="1" max="15" value="${s.students || 6}" onchange="updateSession('${s.id}', 'students', this.value)"
+                class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold text-center" />
+              <input type="text" value="${s.assessor || ''}" placeholder="Assessor" onchange="updateSession('${s.id}', 'assessor', this.value); renderSessions();"
+                class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <button type="button" onclick="removeSession('${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-xs font-bold text-rose-600 cursor-pointer">×</button>
+            </div>
+            ${isSat ? `<p class="text-[11px] font-medium ${isSatNight ? 'text-rose-700' : 'text-amber-800'}">Saturday selected — Night timing is unavailable on Saturdays.</p>` : ''}
+          </div>
+        `;
+      }).join('');
+      renderAllocationTracker();
+    }
+
+    function renderAllocationTracker() {
+      const cohort = getActiveCohort();
+      const targetStudents = Math.max(1, Number(cohort.students) || 0);
+      const sessions = Array.isArray(cohort.sessions) ? cohort.sessions : [];
+
+      let allocatedStudents = 0;
+      let actual5 = 0, actual6 = 0, actual7 = 0;
+      sessions.forEach(s => {
+        const size = Number(s.students) || 0;
+        allocatedStudents += size;
+        if (size === 5) actual5 += 1;
+        else if (size === 6) actual6 += 1;
+        else if (size === 7) actual7 += 1;
+      });
+
+      const targetSplit = cohort.targetSplit || { c5: 0, c6: 0, c7: 0 };
+      const target5 = Number(targetSplit.c5) || 0;
+      const target6 = Number(targetSplit.c6) || 0;
+      const target7 = Number(targetSplit.c7) || 0;
+      const targetSessions = target5 + target6 + target7;
+
+      const activeTerms = [];
+      if (target5) activeTerms.push(`5×${target5}`);
+      if (target6) activeTerms.push(`6×${target6}`);
+      if (target7) activeTerms.push(`7×${target7}`);
+      const targetText = activeTerms.length > 0 ? activeTerms.join(' + ') : 'Custom';
+
+      const isOver = allocatedStudents > targetStudents;
+      const isMatch = allocatedStudents === targetStudents && sessions.length === (targetSessions || sessions.length);
+      const pct = Math.min(100, Math.max(0, (allocatedStudents / targetStudents) * 100));
+
+      const pillEl = document.getElementById('allocation-summary-pill');
+      const targetEl = document.getElementById('allocation-target-label');
+      const barEl = document.getElementById('allocation-progress-bar');
+
+      if (pillEl) {
+        const sessionLabel = targetSessions > 0 ? `${sessions.length} of ${targetSessions} sessions` : `${sessions.length} sessions`;
+        pillEl.textContent = `Allocated: ${allocatedStudents} / ${targetStudents} students | ${sessionLabel}`;
+        pillEl.className = isOver
+          ? 'px-3 py-1 rounded-full font-mono text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200'
+          : isMatch
+            ? 'px-3 py-1 rounded-full font-mono text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'px-3 py-1 rounded-full font-mono text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200';
+      }
+      if (targetEl) targetEl.textContent = `Target: ${targetText}`;
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className = `h-full rounded-full transition-all duration-300 ${isOver ? 'bg-rose-500' : isMatch ? 'bg-emerald-500' : 'bg-indigo-500'}`;
+      }
+
+      [
+        { pax: 5, actual: actual5, target: target5 },
+        { pax: 6, actual: actual6, target: target6 },
+        { pax: 7, actual: actual7, target: target7 },
+      ].forEach(({ pax, actual, target }) => {
+        const card = document.getElementById(`slot-card-${pax}`);
+        const countEl = document.getElementById(`slot-count-${pax}`);
+        if (countEl) countEl.textContent = `${actual} / ${target}`;
+        if (card) {
+          const overSlot = actual > target;
+          const matchSlot = actual === target && target > 0;
+          card.className = overSlot
+            ? 'p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 text-center space-y-1'
+            : matchSlot
+              ? 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 text-center space-y-1'
+              : 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1';
+          if (countEl) {
+            countEl.className = overSlot
+              ? 'font-mono text-lg font-bold text-rose-700'
+              : matchSlot
+                ? 'font-mono text-lg font-bold text-emerald-700'
+                : 'font-mono text-lg font-bold text-slate-900';
+          }
+        }
+      });
+    }
+
+    function renderFlagsAndZoom() {
+      const cohort = getActiveCohort();
+      const flags = [];
+      const sessions = cohort.sessions || [];
+      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear);
+
+      let nightCount = 0;
+      sessions.forEach((s, idx) => {
+        const pax = Number(s.students) || 0;
+        if (pax < 5 || pax > 7) {
+          flags.push(`Slot ${idx + 1} (${s.dateText || 'unscheduled'}): ${pax} students is outside 5–7 allowed capacity.`);
+        }
+        if (s.slot === 'Night') {
+          nightCount += 1;
+          const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
+          if (dt && dt.getDay() === 6) {
+            flags.push(`Slot ${idx + 1} (${s.dateText}): Saturday Night is unavailable.`);
+          }
+        }
+        const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
+        if (dt && capDt && dt < capDt) {
+          flags.push(`Slot ${idx + 1} (${s.dateText}): Before Final Capstone date (${cohort.capstoneDate}).`);
+        }
+      });
+      if (nightCount > 1) {
+        flags.push(`Cohort has ${nightCount} Night sessions (max 1 allowed).`);
+      }
+
+      const flagsList = document.getElementById('flags-list');
+      const flagsBadge = document.getElementById('flags-count-badge');
+      const headerPill = document.getElementById('header-warning-pill');
+      flagsBadge.textContent = String(flags.length);
+      if (flags.length === 0) {
+        flagsBadge.className = 'px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-emerald-700';
+        headerPill.textContent = '0 Warnings';
+        headerPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        flagsList.innerHTML = `<li class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-800 font-medium">All scheduling rules look good.</li>`;
+      } else {
+        flagsBadge.className = 'px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-rose-100 text-rose-700';
+        headerPill.textContent = `${flags.length} ${flags.length === 1 ? 'Warning' : 'Warnings'}`;
+        headerPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200';
+        flagsList.innerHTML = flags.map(f => `<li class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 font-medium">${f}</li>`).join('');
+      }
+
+      document.getElementById('zoom-preview-text').textContent = formatCohortZoomText(cohort);
+      document.getElementById('copy-all-cohorts-btn').textContent = `Copy All Cohorts Combined (${state.cohorts.length})`;
+    }
+
+    function render() {
+      renderOverview();
+      renderTabs();
+      renderCohortForm();
+      renderSplits();
+      renderSessions();
+      renderAllocationTracker();
+      renderFlagsAndZoom();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const roomInput = document.getElementById('workspace-room-input');
+      if (roomInput) roomInput.value = activeRoomId;
+      loadInitialState();
+      render();
+      if (window.initCloudWorkspace) {
+        window.initCloudWorkspace();
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      loadInitialState();
+      render();
+      showToast('Loaded schedule from link');
+    });
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : '';
+
+    function getRoomDocRef(db, roomId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', roomId);
+    }
+
+    async function connectCloud() {
+      if (!rawConfig) {
+        setSaveBadge('Local only', 'warn');
+        return;
+      }
+      try {
+        const firebaseConfig = JSON.parse(rawConfig);
+        const app = initializeApp(firebaseConfig);
+        cloudAuth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(cloudAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(cloudAuth);
+        }
+        cloudUser = cloudAuth.currentUser;
+        if (!cloudUser) return;
+
+        window.subscribeToWorkspaceRoom(activeRoomId);
+        window.syncStateToCloud();
+      } catch (err) {
+        console.warn('Cloud sync unavailable:', err);
+        setSaveBadge('Saved locally', 'warn');
+      }
+    }
+
+    window.subscribeToWorkspaceRoom = function(roomId) {
+      if (!cloudDb || !cloudUser) return;
+      if (unsubscribeCloud) {
+        unsubscribeCloud();
+        unsubscribeCloud = null;
+      }
+      const ref = getRoomDocRef(cloudDb, roomId);
+      unsubscribeCloud = onSnapshot(ref, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (!data || !Array.isArray(data.cohorts) || data.cohorts.length === 0) return;
+        isApplyingRemoteState = true;
+        state = {
+          activeCohortId: data.activeCohortId || data.cohorts[0].id,
+          blankLinesBetweenDates: data.blankLinesBetweenDates !== false,
+          cohorts: data.cohorts,
+        };
+        if (!state.cohorts.some(c => c.id === state.activeCohortId)) {
+          state.activeCohortId = state.cohorts[0].id;
+        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        render();
+        setSaveBadge(`Synced (${roomId})`, 'sync');
+        isApplyingRemoteState = false;
+      }, (err) => {
+        console.warn('Snapshot error:', err);
+      });
+    };
+
+    window.syncStateToCloud = async function() {
+      if (!cloudDb || !cloudUser) return;
+      try {
+        const ref = getRoomDocRef(cloudDb, activeRoomId);
+        await setDoc(ref, {
+          activeCohortId: state.activeCohortId,
+          blankLinesBetweenDates: Boolean(state.blankLinesBetweenDates),
+          cohorts: state.cohorts,
+          updatedAt: Date.now(),
+        }, { merge: true });
+        setSaveBadge(`Synced (${activeRoomId})`, 'sync');
+      } catch (err) {
+        console.warn('Cloud write failed:', err);
+      }
+    };
+
+    window.initCloudWorkspace = connectCloud;
+  </script>
+</body>
+</html>
