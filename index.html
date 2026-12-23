@@ -21,37 +21,37 @@
     }
   </script>
   <style>
+    :root {
+      --bg-page: #f6f7fb;
+      --bg-surface: #ffffff;
+      --border-subtle: #e2e8f0;
+    }
+    body.theme-warm {
+      --bg-page: #faf7f2;
+      --bg-surface: #fffdf9;
+      --border-subtle: #e7dfd3;
+    }
+    .deco-card {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
+      border-radius: 1.25rem;
+      box-shadow: 0 6px 24px -12px rgba(15, 23, 42, 0.12);
+    }
+    .slot-stripe-am { border-left: 4px solid #0ea5e9; }
+    .slot-stripe-pm { border-left: 4px solid #f59e0b; }
+    .slot-stripe-night { border-left: 4px solid #6366f1; }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+<body style="background: var(--bg-page);" class="text-slate-800 antialiased min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700 no-print">
     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
     <span id="toast-message">Schedule copied to clipboard!</span>
-  </div>
-
-  <!-- Shareable Link Modal -->
-  <div id="share-link-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Shareable Schedule Link</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Anyone who opens this link sees your current cohorts and sessions immediately. Click <strong>Copy Share Link</strong> again after edits to generate a fresh link.</p>
-        </div>
-        <button onclick="closeShareLinkModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Close modal">✕</button>
-      </div>
-      <textarea id="share-link-textarea" readonly rows="3" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-      <p id="share-link-status" class="text-xs font-medium text-emerald-700 hidden"></p>
-      <div class="flex items-center justify-end gap-2">
-        <button onclick="closeShareLinkModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Close</button>
-        <button onclick="copyShareLinkFromModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Copy Link</button>
-      </div>
-    </div>
   </div>
 
   <!-- Header -->
@@ -69,11 +69,14 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs" title="Switch visual theme">
+          <button type="button" onclick="setVisualTheme('slate')" class="px-1.5 py-0.5 rounded-md font-semibold text-slate-700 hover:bg-white cursor-pointer">Slate</button>
+          <button type="button" onclick="setVisualTheme('warm')" class="px-1.5 py-0.5 rounded-md font-semibold text-amber-900 hover:bg-amber-100/70 cursor-pointer">Warm</button>
+        </div>
         <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
           <span class="text-slate-500 font-medium">Room:</span>
-          <input id="workspace-room-input" type="text" value="default" onchange="switchWorkspaceRoom(this.value)" onkeydown="if(event.key==='Enter'){switchWorkspaceRoom(this.value);}" class="w-24 bg-transparent font-mono font-bold text-slate-800 focus:outline-none" aria-label="Shared workspace room ID" />
+          <input id="workspace-room-input" type="text" value="default" onchange="switchWorkspaceRoom(this.value)" class="w-24 bg-transparent font-mono font-bold text-slate-800 focus:outline-none" aria-label="Shared workspace room ID" />
         </div>
-        <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer">Copy Share Link</button>
         <button onclick="exportBackupJson()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Export Backup</button>
         <label class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
           Import Backup
@@ -99,7 +102,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- Cohort Tracking Overview -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+    <section class="deco-card border p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
@@ -112,11 +115,11 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- Left Column: Cohort Setup, Partitioner, Allocation Tracker & Sessions -->
+      <!-- Left Column -->
       <div class="lg:col-span-7 space-y-6">
 
         <!-- Step 1: Cohort & Capstone Details -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+        <section class="deco-card border p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 1</span>
@@ -149,7 +152,7 @@
 
             <div class="space-y-1.5">
               <label for="instructor-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Instructor Name</label>
-              <input id="instructor-name" type="text" placeholder="e.g. Waseem" oninput="updateCohortField('instructor', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="instructor-name" type="text" placeholder="e.g. Waseem Sheriff" oninput="updateCohortField('instructor', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
@@ -160,8 +163,8 @@
                 <span id="capstone-weekday" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-600">Fri</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <input id="capstone-date" type="text" placeholder="e.g. 25 Nov" oninput="updateCohortField('capstoneDate', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                <input id="capstone-date-picker" type="date" onchange="syncCapstoneDatePicker(this.value)" aria-label="Pick Final Capstone Project Date" class="w-36 shrink-0 px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer" />
+                <input id="capstone-date" type="text" placeholder="e.g. 1 Jan" oninput="updateCohortField('capstoneDate', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="capstone-date-picker" type="date" min="2020-01-01" max="2099-12-31" onchange="syncCapstoneDatePicker(this.value)" aria-label="Pick Final Capstone Project Date" class="w-36 shrink-0 px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer" />
               </div>
             </div>
 
@@ -172,12 +175,16 @@
                 <input id="total-students" type="number" min="1" max="500" oninput="updateCohortField('students', Math.max(1, Number(this.value) || 1))" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 <button type="button" onclick="stepStudents(1)" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 font-mono font-bold text-slate-700 cursor-pointer">+</button>
               </div>
+              <label class="inline-flex items-center gap-2 pt-1 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input id="night-cohort-checkbox" type="checkbox" onchange="updateCohortField('isNightCohort', this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Night cohort</span>
+              </label>
             </div>
           </div>
         </section>
 
         <!-- 5 / 6 / 7 Partitioner -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <section class="deco-card border p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Select Target Slot Partition</span>
@@ -185,23 +192,23 @@
               <span id="split-count" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">0 splits</span>
             </div>
             <span id="partition-equation-pill" class="px-3 py-1 rounded-xl font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-              24 = 6x4
+              28 = 5x2 + 6x3
             </span>
           </div>
           <div id="split-options" class="flex flex-wrap gap-2"></div>
         </section>
 
         <!-- Allocation Tracker Card -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <section class="deco-card border p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2.5">
               <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Allocation Tracker</h2>
               <span id="allocation-summary-pill" class="px-3 py-1 rounded-full font-mono text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Allocated: 24 / 24 students | 4 of 4 sessions
+                Allocated: 28 / 28 students | 5 of 5 sessions
               </span>
             </div>
             <span id="allocation-target-label" class="font-mono text-xs sm:text-sm font-semibold text-slate-500">
-              Target: 6×4
+              Target: 5×2 + 6×3
             </span>
           </div>
 
@@ -212,11 +219,11 @@
           <div class="grid grid-cols-3 gap-3">
             <div id="slot-card-5" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1">
               <div class="font-mono text-xs font-semibold text-slate-600">5-pax slots</div>
-              <div id="slot-count-5" class="font-mono text-lg font-bold text-slate-900">0 / 0</div>
+              <div id="slot-count-5" class="font-mono text-lg font-bold text-slate-900">2 / 2</div>
             </div>
             <div id="slot-card-6" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1">
               <div class="font-mono text-xs font-semibold text-slate-600">6-pax slots</div>
-              <div id="slot-count-6" class="font-mono text-lg font-bold text-slate-900">4 / 4</div>
+              <div id="slot-count-6" class="font-mono text-lg font-bold text-slate-900">3 / 3</div>
             </div>
             <div id="slot-card-7" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1">
               <div class="font-mono text-xs font-semibold text-slate-600">7-pax slots</div>
@@ -226,7 +233,7 @@
         </section>
 
         <!-- Assessment Sessions Table -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <section class="deco-card border overflow-hidden">
           <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 2</span>
@@ -238,7 +245,6 @@
             </div>
           </div>
 
-          <!-- Assessors in Cohort & Quick Add After Capstone -->
           <div class="px-5 py-3.5 bg-slate-50/40 border-b border-slate-100 space-y-3">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Assessors in Cohort:</span>
@@ -254,15 +260,16 @@
         </section>
       </div>
 
-      <!-- Right Column: Sticky Zoom Preview, Flags & Rules -->
+      <!-- Right Column -->
       <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
 
         <!-- Zoom Assessment Scheduling Card -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <section class="deco-card border overflow-hidden">
           <div class="bg-slate-950 text-white px-5 py-3.5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
               <h2 class="text-sm font-bold tracking-tight">Zoom assessment scheduling</h2>
+              <span id="zoom-night-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">Night cohort</span>
             </div>
             <label class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer select-none">
               <input id="blank-lines-checkbox" type="checkbox" checked onchange="toggleBlankLines(this.checked)" class="rounded border-slate-600 text-indigo-500 focus:ring-indigo-500" />
@@ -290,7 +297,7 @@
         </section>
 
         <!-- Scheduling Flags -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+        <section class="deco-card border p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Scheduling Flags</h2>
             <span id="flags-count-badge" class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-emerald-700">0</span>
@@ -299,7 +306,7 @@
         </section>
 
         <!-- Company Scheduling Rules -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2.5">
+        <section class="deco-card border p-5 space-y-2.5">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Company Scheduling Rules</h2>
           <ul class="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
             <li>Max <strong>7 students</strong> per assessment slot (5, 6, or 7 allowed).</li>
@@ -329,25 +336,19 @@
       return {
         id: 'c_' + Math.random().toString(36).slice(2, 9),
         code: code || 'GA100',
-        startDate: '23 Nov',
-        instructor: 'Darryl',
-        students: Number(students) || 37,
-        capstoneDate: capstoneDate || '25 Nov',
-        assessmentYear: Number(assessmentYear) || 2026,
-        targetSplit: { c5: 5, c6: 2, c7: 0 },
-        sessions: [
-          { id: 's_1', dateText: '26 Nov', slot: 'AM', students: 6, assessor: 'Chee Soon' },
-          { id: 's_2', dateText: '26 Nov', slot: 'PM', students: 6, assessor: 'Chee Soon' },
-          { id: 's_3', dateText: '26 Nov', slot: 'Night', students: 6, assessor: 'James' },
-          { id: 's_4', dateText: '27 Nov', slot: 'AM', students: 6, assessor: 'Alice' },
-          { id: 's_5', dateText: '27 Nov', slot: 'PM', students: 6, assessor: 'Alice' },
-          { id: 's_6', dateText: '28 Nov', slot: 'AM', students: 7, assessor: 'Carissa' },
-        ],
+        startDate: '28 Dec',
+        instructor: 'Waseem Sheriff',
+        students: Number(students) || 28,
+        isNightCohort: false,
+        capstoneDate: capstoneDate || '1 Jan',
+        assessmentYear: Number(assessmentYear) || 2027,
+        targetSplit: { c5: 2, c6: 3, c7: 0 },
+        sessions: [],
       };
     }
 
     function resetGa100Example() {
-      const example = createCohort('GA100', 37, '25 Nov', 2026);
+      const example = createCohort('GA100', 28, '1 Jan', 2027);
       state.cohorts = [example];
       state.activeCohortId = example.id;
       saveState();
@@ -358,11 +359,17 @@
     let state = {
       activeCohortId: null,
       blankLinesBetweenDates: true,
-      cohorts: [createCohort('GA100', 37, '25 Nov', 2026)],
+      cohorts: [createCohort('GA100', 28, '1 Jan', 2027)],
     };
     state.activeCohortId = state.cohorts[0].id;
 
     let toastTimer = null;
+
+    function setVisualTheme(theme) {
+      document.body.classList.toggle('theme-warm', theme === 'warm');
+      try { localStorage.setItem('assessment_visual_theme', theme); } catch (e) {}
+      showToast(theme === 'warm' ? 'Switched to Warm theme' : 'Switched to Slate theme');
+    }
 
     function showToast(msg) {
       const toast = document.getElementById('toast');
@@ -380,18 +387,9 @@
 
     function parseFlexibleDate(text, fallbackYear) {
       if (!text) return null;
-      const year = Number(fallbackYear) || 2026;
+      const year = Number(fallbackYear) || 2027;
       const cleaned = String(text).trim().toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ');
       if (!cleaned) return null;
-
-      const isoMatch = cleaned.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-      if (isoMatch) {
-        const y = Number(isoMatch[1]);
-        const m = Number(isoMatch[2]) - 1;
-        const d = Number(isoMatch[3]);
-        const dt = new Date(y, m, d);
-        return (dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d) ? dt : null;
-      }
 
       const dayMonthMatch = cleaned.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)(?:\s+(\d{4}))?$/);
       if (dayMonthMatch) {
@@ -403,18 +401,6 @@
           return (dt.getMonth() === m && dt.getDate() === d) ? dt : null;
         }
       }
-
-      const monthDayMatch = cleaned.match(/^([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$/);
-      if (monthDayMatch) {
-        const m = MONTH_MAP[monthDayMatch[1]];
-        const d = Number(monthDayMatch[2]);
-        const y = monthDayMatch[3] ? Number(monthDayMatch[3]) : year;
-        if (m !== undefined) {
-          const dt = new Date(y, m, d);
-          return (dt.getMonth() === m && dt.getDate() === d) ? dt : null;
-        }
-      }
-
       return null;
     }
 
@@ -423,21 +409,11 @@
       return DAYS_SHORT[dt.getDay()];
     }
 
-    // Normalize any room name case-insensitively so everyone shares the same room document
-    function normalizeRoomId(raw) {
-      const clean = String(raw || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '')
-        .slice(0, 40);
-      return clean || 'default';
-    }
-
     function getRoomId() {
       try {
         const params = new URLSearchParams(window.location.search || '');
-        const room = params.get(ROOM_PARAM);
-        if (room) return normalizeRoomId(room);
+        const room = (params.get(ROOM_PARAM) || '').trim();
+        if (room) return room.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'default';
       } catch (err) {}
       return 'default';
     }
@@ -452,11 +428,7 @@
 
     function formatSyncTime(ts) {
       if (!ts) return '';
-      try {
-        return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      } catch (e) {
-        return '';
-      }
+      try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
     }
 
     function setSaveBadge(text, tone = 'ok') {
@@ -478,9 +450,7 @@
           cloudUser ? `Synced (${activeRoomId})${timeStr ? ` · ${timeStr}` : ''}` : 'Saved locally',
           cloudUser ? 'sync' : 'ok'
         );
-      } catch (err) {
-        console.warn('localStorage save failed:', err);
-      }
+      } catch (err) {}
       if (!isApplyingRemoteState && window.syncStateToCloud) {
         window.syncStateToCloud();
       }
@@ -488,8 +458,7 @@
 
     function encodeSnapshot() {
       try {
-        const json = JSON.stringify(state);
-        return btoa(unescape(encodeURIComponent(json)));
+        return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
       } catch (err) {
         return '';
       }
@@ -497,14 +466,9 @@
 
     function decodeSnapshot(encoded) {
       try {
-        const json = decodeURIComponent(escape(atob(encoded)));
-        const parsed = JSON.parse(json);
-        if (parsed && Array.isArray(parsed.cohorts) && parsed.cohorts.length > 0) {
-          return parsed;
-        }
-      } catch (err) {
-        console.warn('Snapshot decode failed:', err);
-      }
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+        if (parsed && Array.isArray(parsed.cohorts) && parsed.cohorts.length > 0) return parsed;
+      } catch (err) {}
       return null;
     }
 
@@ -515,24 +479,19 @@
           const decoded = decodeSnapshot(hash.slice(HASH_PREFIX.length));
           if (decoded) {
             state = decoded;
-            state.activeCohortId = state.cohorts.some(c => c.id === state.activeCohortId)
-              ? state.activeCohortId
-              : state.cohorts[0].id;
+            state.activeCohortId = state.cohorts.some(c => c.id === state.activeCohortId) ? state.activeCohortId : state.cohorts[0].id;
             saveState();
             return;
           }
         }
       } catch (err) {}
-
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && Array.isArray(parsed.cohorts) && parsed.cohorts.length > 0) {
             state = parsed;
-            state.activeCohortId = state.cohorts.some(c => c.id === state.activeCohortId)
-              ? state.activeCohortId
-              : state.cohorts[0].id;
+            state.activeCohortId = state.cohorts.some(c => c.id === state.activeCohortId) ? state.activeCohortId : state.cohorts[0].id;
           }
         }
       } catch (err) {}
@@ -540,76 +499,20 @@
 
     function copyTextSafe(text, feedback) {
       if (!text) return false;
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
         navigator.clipboard.writeText(text).catch(() => {});
       }
       const ta = document.createElement('textarea');
       ta.value = text;
-      ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
       let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      } catch (err) {
-        ok = false;
-      }
+      try { ok = document.execCommand('copy'); } catch (err) {}
       document.body.removeChild(ta);
-      if (feedback) showToast(ok ? feedback : 'Link ready in popup — copy manually if needed.');
+      if (feedback) showToast(ok ? feedback : 'Copied!');
       return ok;
-    }
-
-    function copyShareLink() {
-      const encoded = encodeSnapshot();
-      const hash = `${HASH_PREFIX}${encoded}`;
-      let url = hash;
-      let hasRealUrl = false;
-      try {
-        const href = window.location.href || '';
-        if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('file://')) {
-          const base = href.split('#')[0].split('?')[0];
-          url = `${base}?${ROOM_PARAM}=${encodeURIComponent(activeRoomId)}${hash}`;
-          hasRealUrl = true;
-        }
-        window.history.replaceState(null, '', `?${ROOM_PARAM}=${encodeURIComponent(activeRoomId)}${hash}`);
-      } catch (err) {}
-
-      const copied = copyTextSafe(url, 'Share link copied!');
-      const modal = document.getElementById('share-link-modal');
-      const textarea = document.getElementById('share-link-textarea');
-      const status = document.getElementById('share-link-status');
-      if (textarea) textarea.value = url;
-      if (status) {
-        status.textContent = hasRealUrl
-          ? (copied ? `Copied live link for room "${activeRoomId}". Anyone who opens it sees your schedules.` : 'Select and copy the link below.')
-          : 'You are in a sandboxed preview (no real URL). Host this HTML file (e.g., GitHub Pages / Netlify) so copying gives a full shareable URL.';
-        status.classList.remove('hidden');
-      }
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-    }
-
-    function copyShareLinkFromModal() {
-      const textarea = document.getElementById('share-link-textarea');
-      if (!textarea || !textarea.value) return;
-      const ok = copyTextSafe(textarea.value, 'Share link copied!');
-      const status = document.getElementById('share-link-status');
-      if (status) {
-        status.textContent = ok ? 'Copied to clipboard.' : 'Press Ctrl/Cmd+C to copy.';
-        status.classList.remove('hidden');
-      }
-    }
-
-    function closeShareLinkModal() {
-      const modal = document.getElementById('share-link-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
     }
 
     function exportBackupJson() {
@@ -630,26 +533,20 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result || ''));
-          if (!parsed || !Array.isArray(parsed.cohorts) || parsed.cohorts.length === 0) {
-            showToast('Invalid backup JSON');
-            return;
-          }
+          if (!parsed || !Array.isArray(parsed.cohorts) || !parsed.cohorts.length) return;
           state = parsed;
           state.activeCohortId = state.cohorts[0].id;
           saveState();
           render();
           showToast('Imported backup');
-        } catch (err) {
-          showToast('Could not read JSON file');
-        }
+        } catch (err) {}
       };
       reader.readAsText(file);
       event.target.value = '';
     }
 
     function addNewCohort() {
-      const nextNum = state.cohorts.length + 1;
-      const c = createCohort(`GA${nextNum}00`, 24, '18 Dec', 2026);
+      const c = createCohort(`GA${state.cohorts.length + 1}00`, 28, '1 Jan', 2027);
       state.cohorts.push(c);
       state.activeCohortId = c.id;
       saveState();
@@ -657,18 +554,9 @@
     }
 
     function switchWorkspaceRoom(nextRoom) {
-      const clean = normalizeRoomId(nextRoom);
-      activeRoomId = clean;
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set(ROOM_PARAM, activeRoomId);
-        window.history.replaceState(null, '', url.toString());
-      } catch (err) {}
-      const input = document.getElementById('workspace-room-input');
-      if (input) input.value = activeRoomId;
-      if (window.subscribeToWorkspaceRoom) {
-        window.subscribeToWorkspaceRoom(activeRoomId);
-      }
+      activeRoomId = String(nextRoom || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'default';
+      document.getElementById('workspace-room-input').value = activeRoomId;
+      if (window.subscribeToWorkspaceRoom) window.subscribeToWorkspaceRoom(activeRoomId);
       showToast(`Switched to room "${activeRoomId}"`);
     }
 
@@ -677,24 +565,18 @@
       const copy = JSON.parse(JSON.stringify(src));
       copy.id = 'c_' + Math.random().toString(36).slice(2, 9);
       copy.code = `${src.code} Copy`;
-      copy.sessions = copy.sessions.map((s, i) => ({ ...s, id: `s_${Date.now()}_${i}` }));
       state.cohorts.push(copy);
       state.activeCohortId = copy.id;
       saveState();
       render();
-      showToast(`Duplicated ${src.code}`);
     }
 
     function deleteActiveCohort() {
-      if (state.cohorts.length <= 1) {
-        showToast('At least one cohort is required');
-        return;
-      }
+      if (state.cohorts.length <= 1) return;
       state.cohorts = state.cohorts.filter(c => c.id !== state.activeCohortId);
       state.activeCohortId = state.cohorts[0].id;
       saveState();
       render();
-      showToast('Cohort deleted');
     }
 
     function setPresetCode(code) {
@@ -713,9 +595,7 @@
 
     function syncCapstoneDatePicker(isoValue) {
       if (!isoValue) return;
-      const parts = isoValue.split('-').map(Number);
-      if (parts.length !== 3) return;
-      const [year, month, day] = parts;
+      const [year, month, day] = isoValue.split('-').map(Number);
       const cohort = getActiveCohort();
       cohort.assessmentYear = year;
       cohort.capstoneDate = `${day} ${MONTHS_SHORT[month - 1]}`;
@@ -725,61 +605,33 @@
 
     function stepStudents(delta) {
       const cohort = getActiveCohort();
-      cohort.students = Math.max(1, Math.min(500, (Number(cohort.students) || 24) + delta));
+      cohort.students = Math.max(1, Math.min(500, (Number(cohort.students) || 28) + delta));
       saveState();
       render();
     }
 
     function computeSplits(total) {
       const splits = [];
-      const max7 = Math.floor(total / 7);
-      for (let c7 = 0; c7 <= max7; c7++) {
+      for (let c7 = 0; c7 <= Math.floor(total / 7); c7++) {
         const rem7 = total - c7 * 7;
-        const max6 = Math.floor(rem7 / 6);
-        for (let c6 = 0; c6 <= max6; c6++) {
+        for (let c6 = 0; c6 <= Math.floor(rem7 / 6); c6++) {
           const rem6 = rem7 - c6 * 6;
-          if (rem6 % 5 === 0) {
-            const c5 = rem6 / 5;
-            splits.push({ c5, c6, c7, totalSessions: c5 + c6 + c7 });
-          }
+          if (rem6 % 5 === 0) splits.push({ c5: rem6 / 5, c6, c7, totalSessions: rem6 / 5 + c6 + c7 });
         }
       }
-      splits.sort((a, b) => a.totalSessions - b.totalSessions || b.c7 - a.c7 || b.c6 - a.c6 || b.c5 - a.c5);
-      return splits;
+      return splits.sort((a, b) => a.totalSessions - b.totalSessions);
     }
 
     function applySplit(c5, c6, c7) {
       const cohort = getActiveCohort();
       cohort.targetSplit = { c5, c6, c7 };
-      const groups = [];
-      for (let i = 0; i < c5; i++) groups.push(5);
-      for (let i = 0; i < c6; i++) groups.push(6);
-      for (let i = 0; i < c7; i++) groups.push(7);
-
-      const existing = cohort.sessions || [];
-      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2026, 10, 25);
-      const slots = ['AM', 'PM', 'Night'];
-      cohort.sessions = groups.map((pax, idx) => {
-        const dayOffset = 1 + Math.floor(idx / 2);
-        const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + dayOffset);
-        const defaultDate = `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`;
-        const defaultSlot = dt.getDay() === 6 && slots[idx % 3] === 'Night' ? 'AM' : slots[idx % 3];
-        return {
-          id: existing[idx]?.id || `s_${Date.now()}_${idx}`,
-          dateText: existing[idx]?.dateText || defaultDate,
-          slot: existing[idx]?.slot || defaultSlot,
-          students: pax,
-          assessor: existing[idx]?.assessor || '',
-        };
-      });
       saveState();
       render();
-      showToast('Applied session split');
     }
 
     function addSessionAfterCapstone(dayOffset) {
       const cohort = getActiveCohort();
-      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2026, 10, 25);
+      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2027, 0, 1);
       const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + dayOffset);
       cohort.sessions.push({
         id: 's_' + Math.random().toString(36).slice(2, 8),
@@ -794,9 +646,7 @@
 
     function syncSessionDatePicker(sessionId, isoValue) {
       if (!isoValue) return;
-      const parts = isoValue.split('-').map(Number);
-      if (parts.length !== 3) return;
-      const [year, month, day] = parts;
+      const [year, month, day] = isoValue.split('-').map(Number);
       const cohort = getActiveCohort();
       cohort.assessmentYear = year;
       updateSession(sessionId, 'dateText', `${day} ${MONTHS_SHORT[month - 1]}`);
@@ -809,25 +659,15 @@
       cohort.sessions.sort((a, b) => {
         const da = parseFlexibleDate(a.dateText, cohort.assessmentYear);
         const db = parseFlexibleDate(b.dateText, cohort.assessmentYear);
-        const ta = da ? da.getTime() : Number.MAX_SAFE_INTEGER;
-        const tb = db ? db.getTime() : Number.MAX_SAFE_INTEGER;
-        if (ta !== tb) return ta - tb;
-        return (slotOrder[a.slot] ?? 9) - (slotOrder[b.slot] ?? 9);
+        return ((da ? da.getTime() : 1e18) - (db ? db.getTime() : 1e18)) || ((slotOrder[a.slot] ?? 9) - (slotOrder[b.slot] ?? 9));
       });
       saveState();
       render();
-      showToast('Sorted sessions by date');
     }
 
     function addSession() {
       const cohort = getActiveCohort();
-      cohort.sessions.push({
-        id: 's_' + Math.random().toString(36).slice(2, 8),
-        dateText: '2 Jan',
-        slot: 'AM',
-        students: 6,
-        assessor: '',
-      });
+      cohort.sessions.push({ id: 's_' + Math.random().toString(36).slice(2, 8), dateText: '4 Jan', slot: 'AM', students: 6, assessor: '' });
       saveState();
       render();
     }
@@ -864,45 +704,28 @@
       if (split.c5) parts.push(`5x${split.c5}`);
       if (split.c6) parts.push(`6x${split.c6}`);
       if (split.c7) parts.push(`7x${split.c7}`);
-      lines.push(`${cohort.students || 0} = ${parts.length ? parts.join(' + ') : 'custom'}`);
+      const eq = `${cohort.students || 0} = ${parts.length ? parts.join(' + ') : 'custom'}`;
+      lines.push(cohort.isNightCohort ? `${eq} - Night cohort` : eq);
       lines.push('');
 
-      const sessions = cohort.sessions || [];
       let prevDateKey = '';
-      sessions.forEach(s => {
+      (cohort.sessions || []).forEach(s => {
         const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
         const dayStr = dt ? `${formatShortDay(dt)} ` : '';
-        const dateKey = s.dateText || '';
-        if (state.blankLinesBetweenDates && prevDateKey && prevDateKey !== dateKey) {
-          lines.push('');
-        }
-        prevDateKey = dateKey;
-        const assessorPart = s.assessor ? ` - ${s.assessor}` : '';
-        lines.push(`${dayStr}${dateKey} - ${s.slot || 'AM'} - ${s.students || 6}${assessorPart}`);
+        if (state.blankLinesBetweenDates && prevDateKey && prevDateKey !== (s.dateText || '')) lines.push('');
+        prevDateKey = s.dateText || '';
+        lines.push(`${dayStr}${s.dateText || ''} - ${s.slot || 'AM'} - ${s.students || 6}${s.assessor ? ` - ${s.assessor}` : ''}`);
       });
-
       return lines.join('\n');
     }
 
-    function copyActiveSchedule() {
-      const cohort = getActiveCohort();
-      copyTextSafe(formatCohortZoomText(cohort), 'Copied active schedule!');
-    }
-
-    function copyAllCohortsCombined() {
-      const combined = state.cohorts.map(c => formatCohortZoomText(c)).join('\n\n---\n\n');
-      copyTextSafe(combined, `Copied all ${state.cohorts.length} cohorts!`);
-    }
-
+    function copyActiveSchedule() { copyTextSafe(formatCohortZoomText(getActiveCohort()), 'Copied active schedule!'); }
+    function copyAllCohortsCombined() { copyTextSafe(state.cohorts.map(formatCohortZoomText).join('\n\n---\n\n'), `Copied all ${state.cohorts.length} cohorts!`); }
     function copyTableText() {
       const cohort = getActiveCohort();
-      const rows = (cohort.sessions || []).map(s => {
-        const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
-        return [formatShortDay(dt), s.dateText || '', s.slot || 'AM', s.students || 6, s.assessor || ''].join('\t');
-      });
+      const rows = (cohort.sessions || []).map(s => [formatShortDay(parseFlexibleDate(s.dateText, cohort.assessmentYear)), s.dateText || '', s.slot || 'AM', s.students || 6, s.assessor || ''].join('\t'));
       copyTextSafe(['Day\tDate\tSlot\tStudents\tAssessor', ...rows].join('\n'), 'Copied table!');
     }
-
     function downloadTxt() {
       const cohort = getActiveCohort();
       const blob = new Blob([formatCohortZoomText(cohort)], { type: 'text/plain;charset=utf-8' });
@@ -912,57 +735,33 @@
       a.download = `${(cohort.code || 'cohort').toLowerCase()}-schedule.txt`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Downloaded .TXT');
     }
 
     function renderOverview() {
       const totalSessions = state.cohorts.reduce((sum, c) => sum + (c.sessions?.length || 0), 0);
-      const summaryEl = document.getElementById('overview-summary');
-      if (summaryEl) {
-        summaryEl.textContent = `${state.cohorts.length} ${state.cohorts.length === 1 ? 'cohort' : 'cohorts'} · ${totalSessions} total sessions`;
-      }
-      const cardsEl = document.getElementById('overview-cards');
-      if (!cardsEl) return;
-      cardsEl.innerHTML = state.cohorts.map(c => {
+      document.getElementById('overview-summary').textContent = `${state.cohorts.length} ${state.cohorts.length === 1 ? 'cohort' : 'cohorts'} · ${totalSessions} total sessions`;
+      document.getElementById('overview-cards').innerHTML = state.cohorts.map(c => {
         const isActive = c.id === state.activeCohortId;
-        const count = c.sessions?.length || 0;
         const allocated = (c.sessions || []).reduce((s, item) => s + (Number(item.students) || 0), 0);
-        const isComplete = allocated === (Number(c.students) || 0) && count > 0;
         const pct = Math.min(100, Math.round((allocated / Math.max(1, Number(c.students) || 1)) * 100));
-        return `
-          <button type="button" onclick="state.activeCohortId='${c.id}'; render();"
-            class="text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
-              isActive ? 'border-indigo-500 bg-indigo-50/30 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white hover:border-slate-300'
-            }">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs font-bold text-slate-900">${c.code || 'Cohort'} · ${c.instructor || 'Instructor'}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                isComplete ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
-              }">${isComplete ? 'Complete' : `${allocated}/${c.students}`}</span>
-            </div>
-            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-              <span>Capstone: ${c.capstoneDate || '—'}</span>
-              <span>${count} sessions</span>
-            </div>
-            <div class="mt-2 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div class="h-full rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width: ${pct}%"></div>
-            </div>
-          </button>
-        `;
+        return `<button type="button" onclick="state.activeCohortId='${c.id}'; render();" class="text-left p-3.5 rounded-xl border cursor-pointer ${isActive ? 'border-indigo-500 bg-indigo-50/30' : 'border-slate-200 bg-white'}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-900">${c.code || 'Cohort'} · ${c.instructor || 'Instructor'}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${allocated}/${c.students}</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+            <span>Capstone: ${c.capstoneDate || '—'}</span>
+            <span>${(c.sessions || []).length} sessions</span>
+          </div>
+          <div class="mt-2 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-indigo-500" style="width:${pct}%"></div></div>
+        </button>`;
       }).join('');
     }
 
     function renderTabs() {
-      const container = document.getElementById('cohort-tabs');
-      container.innerHTML = state.cohorts.map(c => {
+      document.getElementById('cohort-tabs').innerHTML = state.cohorts.map(c => {
         const active = c.id === state.activeCohortId;
-        const count = c.sessions?.length || 0;
-        return `
-          <button type="button" onclick="state.activeCohortId='${c.id}'; render();"
-            class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
-              active ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-            }">${c.code || 'Cohort'} (${count})</button>
-        `;
+        return `<button type="button" onclick="state.activeCohortId='${c.id}'; render();" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold cursor-pointer ${active ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'}">${c.code || 'Cohort'}</button>`;
       }).join('');
     }
 
@@ -972,119 +771,67 @@
       document.getElementById('cohort-start-date').value = c.startDate || '';
       document.getElementById('instructor-name').value = c.instructor || '';
       document.getElementById('capstone-date').value = c.capstoneDate || '';
-      document.getElementById('total-students').value = c.students || 24;
+      document.getElementById('total-students').value = c.students || 28;
+      document.getElementById('night-cohort-checkbox').checked = Boolean(c.isNightCohort);
       document.getElementById('blank-lines-checkbox').checked = Boolean(state.blankLinesBetweenDates);
 
       const startDt = parseFlexibleDate(c.startDate, c.assessmentYear);
       const capDt = parseFlexibleDate(c.capstoneDate, c.assessmentYear);
       document.getElementById('cohort-start-weekday').textContent = formatShortDay(startDt);
       document.getElementById('capstone-weekday').textContent = formatShortDay(capDt);
-
       const pickerEl = document.getElementById('capstone-date-picker');
       if (pickerEl && capDt) {
-        const y = capDt.getFullYear();
-        const m = String(capDt.getMonth() + 1).padStart(2, '0');
-        const d = String(capDt.getDate()).padStart(2, '0');
-        pickerEl.value = `${y}-${m}-${d}`;
+        pickerEl.value = `${capDt.getFullYear()}-${String(capDt.getMonth() + 1).padStart(2, '0')}-${String(capDt.getDate()).padStart(2, '0')}`;
       }
     }
 
     function renderSplits() {
       const c = getActiveCohort();
       const splits = computeSplits(Number(c.students) || 0);
-      document.getElementById('split-count').textContent = `${splits.length} ${splits.length === 1 ? 'split' : 'splits'}`;
+      document.getElementById('split-count').textContent = `${splits.length} splits`;
       const sp = c.targetSplit || { c5: 0, c6: 0, c7: 0 };
-
-      const eqPill = document.getElementById('partition-equation-pill');
-      if (eqPill) {
-        const eqParts = [];
-        if (sp.c5) eqParts.push(`5x${sp.c5}`);
-        if (sp.c6) eqParts.push(`6x${sp.c6}`);
-        if (sp.c7) eqParts.push(`7x${sp.c7}`);
-        eqPill.textContent = `${c.students || 0} = ${eqParts.length ? eqParts.join(' + ') : 'custom'}`;
-      }
-      const container = document.getElementById('split-options');
-      if (splits.length === 0) {
-        container.innerHTML = `<div class="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">No exact 5/6/7 split for ${c.students} students.</div>`;
-        return;
-      }
-      container.innerHTML = splits.map(splitItem => {
-        const label = [splitItem.c5 && `5x${splitItem.c5}`, splitItem.c6 && `6x${splitItem.c6}`, splitItem.c7 && `7x${splitItem.c7}`].filter(Boolean).join(' + ');
-        const isCurrent = c.targetSplit?.c5 === splitItem.c5 && c.targetSplit?.c6 === splitItem.c6 && c.targetSplit?.c7 === splitItem.c7;
-        return `
-          <button type="button" onclick="applySplit(${splitItem.c5}, ${splitItem.c6}, ${splitItem.c7})"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs sm:text-sm font-mono font-bold transition-all cursor-pointer ${
-              isCurrent
-                ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40'
-            }">
-            <span>${label}</span>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-              isCurrent ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'
-            }">${splitItem.totalSessions}s</span>
-          </button>
-        `;
+      const eqParts = [sp.c5 && `5x${sp.c5}`, sp.c6 && `6x${sp.c6}`, sp.c7 && `7x${sp.c7}`].filter(Boolean);
+      document.getElementById('partition-equation-pill').textContent = `${c.students || 0} = ${eqParts.length ? eqParts.join(' + ') : 'custom'}`;
+      document.getElementById('split-options').innerHTML = splits.map(item => {
+        const label = [item.c5 && `5x${item.c5}`, item.c6 && `6x${item.c6}`, item.c7 && `7x${item.c7}`].filter(Boolean).join(' + ');
+        const active = sp.c5 === item.c5 && sp.c6 === item.c6 && sp.c7 === item.c7;
+        return `<button type="button" onclick="applySplit(${item.c5},${item.c6},${item.c7})" class="px-3.5 py-2 rounded-full border font-mono text-xs font-bold cursor-pointer ${active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-800'}">${label} <span class="opacity-75">${item.totalSessions}s</span></button>`;
       }).join('');
     }
 
     function renderSessions() {
       const cohort = getActiveCohort();
-      const listEl = document.getElementById('sessions-list');
       const sessions = cohort.sessions || [];
-
       const assessors = Array.from(new Set(sessions.map(s => (s.assessor || '').trim()).filter(Boolean)));
-      const chipsEl = document.getElementById('assessor-chips');
-      if (chipsEl) {
-        chipsEl.innerHTML = assessors.length
-          ? assessors.map(name => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">${name}</span>`).join('')
-          : `<span class="text-xs text-slate-400">No assessors assigned yet</span>`;
-      }
+      document.getElementById('assessor-chips').innerHTML = assessors.length
+        ? assessors.map(name => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">${name}</span>`).join('')
+        : `<span class="text-xs text-slate-400">No assessors assigned yet</span>`;
 
-      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2026, 10, 25);
-      const quickEl = document.getElementById('quick-add-capstone-buttons');
-      if (quickEl) {
-        quickEl.innerHTML = [1, 2, 3, 4].map(d => {
-          const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + d);
-          const isSat = dt.getDay() === 6;
-          return `
-            <button type="button" onclick="addSessionAfterCapstone(${d})"
-              class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold cursor-pointer ${
-                isSat ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50'
-              }">+${d}d: ${DAYS_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}</button>
-          `;
-        }).join('');
-      }
+      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear) || new Date(2027, 0, 1);
+      document.getElementById('quick-add-capstone-buttons').innerHTML = [1, 2, 3, 4].map(d => {
+        const dt = new Date(capDt.getFullYear(), capDt.getMonth(), capDt.getDate() + d);
+        return `<button type="button" onclick="addSessionAfterCapstone(${d})" class="px-2.5 py-1 rounded-lg border bg-white border-indigo-200 text-indigo-700 text-xs font-mono font-semibold cursor-pointer">+${d}d: ${DAYS_SHORT[dt.getDay()]} ${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}</button>`;
+      }).join('');
 
-      listEl.innerHTML = sessions.map(s => {
+      document.getElementById('sessions-list').innerHTML = sessions.map(s => {
         const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
         const dayStr = formatShortDay(dt);
         const isSat = dt && dt.getDay() === 6;
-        const isSatNight = isSat && s.slot === 'Night';
-        const isoVal = dt
-          ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-          : '';
-        return `
-          <div class="p-3 rounded-xl border ${isSatNight ? 'border-rose-300 bg-rose-50/50' : isSat ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200 bg-slate-50/40'} space-y-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-1 rounded-lg font-mono text-xs font-bold ${isSat ? 'bg-amber-100 text-amber-900' : 'bg-slate-200/70 text-slate-700'}">${dayStr}</span>
-              <input type="text" value="${s.dateText || ''}" onchange="updateSession('${s.id}', 'dateText', this.value); renderSessions();"
-                class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-semibold" />
-              <input type="date" value="${isoVal}" onchange="syncSessionDatePicker('${s.id}', this.value)"
-                class="w-28 px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs cursor-pointer" />
-              <select onchange="updateSession('${s.id}', 'slot', this.value); renderSessions();" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
-                <option value="AM" ${s.slot === 'AM' ? 'selected' : ''}>AM</option>
-                <option value="PM" ${s.slot === 'PM' ? 'selected' : ''}>PM</option>
-                <option value="Night" ${s.slot === 'Night' ? 'selected' : ''}>Night</option>
-              </select>
-              <input type="number" min="1" max="15" value="${s.students || 6}" onchange="updateSession('${s.id}', 'students', this.value)"
-                class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold text-center" />
-              <input type="text" value="${s.assessor || ''}" placeholder="Assessor" onchange="updateSession('${s.id}', 'assessor', this.value); renderSessions();"
-                class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-              <button type="button" onclick="removeSession('${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-xs font-bold text-rose-600 cursor-pointer">×</button>
-            </div>
-            ${isSat ? `<p class="text-[11px] font-medium ${isSatNight ? 'text-rose-700' : 'text-amber-800'}">Saturday selected — Night timing is unavailable on Saturdays.</p>` : ''}
-          </div>
-        `;
+        const isoVal = dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}` : '';
+        const stripe = s.slot === 'Night' ? 'slot-stripe-night' : s.slot === 'PM' ? 'slot-stripe-pm' : 'slot-stripe-am';
+        return `<div class="p-3 rounded-xl border ${stripe} ${isSat && s.slot === 'Night' ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-slate-50/40'} flex flex-wrap items-center gap-2">
+          <span class="px-2 py-1 rounded-lg font-mono text-xs font-bold bg-slate-200/70 text-slate-700">${dayStr}</span>
+          <input type="text" value="${s.dateText || ''}" onchange="updateSession('${s.id}','dateText',this.value);renderSessions();" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-semibold" />
+          <input type="date" min="2020-01-01" max="2099-12-31" value="${isoVal}" onchange="syncSessionDatePicker('${s.id}',this.value)" class="w-28 px-1.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs cursor-pointer" />
+          <select onchange="updateSession('${s.id}','slot',this.value);renderSessions();" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+            <option value="AM" ${s.slot === 'AM' ? 'selected' : ''}>AM</option>
+            <option value="PM" ${s.slot === 'PM' ? 'selected' : ''}>PM</option>
+            <option value="Night" ${s.slot === 'Night' ? 'selected' : ''}>Night</option>
+          </select>
+          <input type="number" min="1" max="15" value="${s.students || 6}" onchange="updateSession('${s.id}','students',this.value)" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold text-center" />
+          <input type="text" value="${s.assessor || ''}" placeholder="Assessor" onchange="updateSession('${s.id}','assessor',this.value);renderSessions();" class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+          <button type="button" onclick="removeSession('${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-bold text-rose-600 cursor-pointer">×</button>
+        </div>`;
       }).join('');
       renderAllocationTracker();
     }
@@ -1092,126 +839,36 @@
     function renderAllocationTracker() {
       const cohort = getActiveCohort();
       const targetStudents = Math.max(1, Number(cohort.students) || 0);
-      const sessions = Array.isArray(cohort.sessions) ? cohort.sessions : [];
-
-      let allocatedStudents = 0;
-      let actual5 = 0, actual6 = 0, actual7 = 0;
-      sessions.forEach(s => {
-        const size = Number(s.students) || 0;
-        allocatedStudents += size;
-        if (size === 5) actual5 += 1;
-        else if (size === 6) actual6 += 1;
-        else if (size === 7) actual7 += 1;
-      });
-
-      const targetSplit = cohort.targetSplit || { c5: 0, c6: 0, c7: 0 };
-      const target5 = Number(targetSplit.c5) || 0;
-      const target6 = Number(targetSplit.c6) || 0;
-      const target7 = Number(targetSplit.c7) || 0;
-      const targetSessions = target5 + target6 + target7;
-
-      const activeTerms = [];
-      if (target5) activeTerms.push(`5×${target5}`);
-      if (target6) activeTerms.push(`6×${target6}`);
-      if (target7) activeTerms.push(`7×${target7}`);
-      const targetText = activeTerms.length > 0 ? activeTerms.join(' + ') : 'Custom';
-
-      const isOver = allocatedStudents > targetStudents;
-      const isMatch = allocatedStudents === targetStudents && sessions.length === (targetSessions || sessions.length);
-      const pct = Math.min(100, Math.max(0, (allocatedStudents / targetStudents) * 100));
-
-      const pillEl = document.getElementById('allocation-summary-pill');
-      const targetEl = document.getElementById('allocation-target-label');
-      const barEl = document.getElementById('allocation-progress-bar');
-
-      if (pillEl) {
-        const sessionLabel = targetSessions > 0 ? `${sessions.length} of ${targetSessions} sessions` : `${sessions.length} sessions`;
-        pillEl.textContent = `Allocated: ${allocatedStudents} / ${targetStudents} students | ${sessionLabel}`;
-        pillEl.className = isOver
-          ? 'px-3 py-1 rounded-full font-mono text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200'
-          : isMatch
-            ? 'px-3 py-1 rounded-full font-mono text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : 'px-3 py-1 rounded-full font-mono text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200';
-      }
-      if (targetEl) targetEl.textContent = `Target: ${targetText}`;
-      if (barEl) {
-        barEl.style.width = `${pct}%`;
-        barEl.className = `h-full rounded-full transition-all duration-300 ${isOver ? 'bg-rose-500' : isMatch ? 'bg-emerald-500' : 'bg-indigo-500'}`;
-      }
-
-      [
-        { pax: 5, actual: actual5, target: target5 },
-        { pax: 6, actual: actual6, target: target6 },
-        { pax: 7, actual: actual7, target: target7 },
-      ].forEach(({ pax, actual, target }) => {
-        const card = document.getElementById(`slot-card-${pax}`);
-        const countEl = document.getElementById(`slot-count-${pax}`);
-        if (countEl) countEl.textContent = `${actual} / ${target}`;
-        if (card) {
-          const overSlot = actual > target;
-          const matchSlot = actual === target && target > 0;
-          card.className = overSlot
-            ? 'p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 text-center space-y-1'
-            : matchSlot
-              ? 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 text-center space-y-1'
-              : 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center space-y-1';
-          if (countEl) {
-            countEl.className = overSlot
-              ? 'font-mono text-lg font-bold text-rose-700'
-              : matchSlot
-                ? 'font-mono text-lg font-bold text-emerald-700'
-                : 'font-mono text-lg font-bold text-slate-900';
-          }
-        }
-      });
+      const sessions = cohort.sessions || [];
+      const allocated = sessions.reduce((sum, s) => sum + (Number(s.students) || 0), 0);
+      const c5 = sessions.filter(s => Number(s.students) === 5).length;
+      const c6 = sessions.filter(s => Number(s.students) === 6).length;
+      const c7 = sessions.filter(s => Number(s.students) === 7).length;
+      const sp = cohort.targetSplit || { c5: 0, c6: 0, c7: 0 };
+      const targetSessions = (sp.c5 || 0) + (sp.c6 || 0) + (sp.c7 || 0);
+      document.getElementById('allocation-summary-pill').textContent = `Allocated: ${allocated} / ${targetStudents} students | ${sessions.length} of ${targetSessions || sessions.length} sessions`;
+      document.getElementById('allocation-target-label').textContent = `Target: ${[sp.c5 && `5×${sp.c5}`, sp.c6 && `6×${sp.c6}`, sp.c7 && `7×${sp.c7}`].filter(Boolean).join(' + ') || 'Custom'}`;
+      document.getElementById('allocation-progress-bar').style.width = `${Math.min(100, (allocated / targetStudents) * 100)}%`;
+      document.getElementById('slot-count-5').textContent = `${c5} / ${sp.c5 || 0}`;
+      document.getElementById('slot-count-6').textContent = `${c6} / ${sp.c6 || 0}`;
+      document.getElementById('slot-count-7').textContent = `${c7} / ${sp.c7 || 0}`;
     }
 
     function renderFlagsAndZoom() {
       const cohort = getActiveCohort();
       const flags = [];
-      const sessions = cohort.sessions || [];
-      const capDt = parseFlexibleDate(cohort.capstoneDate, cohort.assessmentYear);
-
-      let nightCount = 0;
-      sessions.forEach((s, idx) => {
-        const pax = Number(s.students) || 0;
-        if (pax < 5 || pax > 7) {
-          flags.push(`Slot ${idx + 1} (${s.dateText || 'unscheduled'}): ${pax} students is outside 5–7 allowed capacity.`);
-        }
-        if (s.slot === 'Night') {
-          nightCount += 1;
-          const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
-          if (dt && dt.getDay() === 6) {
-            flags.push(`Slot ${idx + 1} (${s.dateText}): Saturday Night is unavailable.`);
-          }
-        }
+      (cohort.sessions || []).forEach((s, idx) => {
         const dt = parseFlexibleDate(s.dateText, cohort.assessmentYear);
-        if (dt && capDt && dt < capDt) {
-          flags.push(`Slot ${idx + 1} (${s.dateText}): Before Final Capstone date (${cohort.capstoneDate}).`);
-        }
+        if (dt && dt.getDay() === 6 && s.slot === 'Night') flags.push(`Slot ${idx + 1} (${s.dateText}): Saturday Night is unavailable.`);
       });
-      if (nightCount > 1) {
-        flags.push(`Cohort has ${nightCount} Night sessions (max 1 allowed).`);
-      }
-
-      const flagsList = document.getElementById('flags-list');
-      const flagsBadge = document.getElementById('flags-count-badge');
-      const headerPill = document.getElementById('header-warning-pill');
-      flagsBadge.textContent = String(flags.length);
-      if (flags.length === 0) {
-        flagsBadge.className = 'px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-emerald-700';
-        headerPill.textContent = '0 Warnings';
-        headerPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        flagsList.innerHTML = `<li class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-800 font-medium">All scheduling rules look good.</li>`;
-      } else {
-        flagsBadge.className = 'px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-rose-100 text-rose-700';
-        headerPill.textContent = `${flags.length} ${flags.length === 1 ? 'Warning' : 'Warnings'}`;
-        headerPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200';
-        flagsList.innerHTML = flags.map(f => `<li class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 font-medium">${f}</li>`).join('');
-      }
-
+      document.getElementById('flags-count-badge').textContent = String(flags.length);
+      document.getElementById('header-warning-pill').textContent = `${flags.length} ${flags.length === 1 ? 'Warning' : 'Warnings'}`;
+      document.getElementById('flags-list').innerHTML = flags.length
+        ? flags.map(f => `<li class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-medium">${f}</li>`).join('')
+        : `<li class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">All scheduling rules look good.</li>`;
       document.getElementById('zoom-preview-text').textContent = formatCohortZoomText(cohort);
       document.getElementById('copy-all-cohorts-btn').textContent = `Copy All Cohorts Combined (${state.cohorts.length})`;
+      document.getElementById('zoom-night-pill').classList.toggle('hidden', !cohort.isNightCohort);
     }
 
     function render() {
@@ -1225,28 +882,21 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const roomInput = document.getElementById('workspace-room-input');
-      if (roomInput) roomInput.value = activeRoomId;
+      try {
+        if (localStorage.getItem('assessment_visual_theme') === 'warm') document.body.classList.add('theme-warm');
+      } catch (e) {}
+      document.getElementById('workspace-room-input').value = activeRoomId;
       loadInitialState();
       render();
-      if (window.initCloudWorkspace) {
-        window.initCloudWorkspace();
-      }
-    });
-
-    window.addEventListener('hashchange', () => {
-      loadInitialState();
-      render();
-      showToast('Loaded schedule from link');
+      if (window.initCloudWorkspace) window.initCloudWorkspace();
     });
   </script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : '';
     const manualFirebaseConfig = {
       apiKey: "AIzaSyAFDiRUnoB9Qsxo8wtY7ACXDCr55o7kzG8",
       authDomain: "heicoders-assessment-builder.firebaseapp.com",
@@ -1257,89 +907,72 @@
       measurementId: "G-E60RNJTK07"
     };
 
-    function getRoomDocRef(db, roomId) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', normalizeRoomId(roomId));
+    function shortSyncError(err) {
+      const code = (err && (err.code || err.name)) ? String(err.code || err.name) : 'error';
+      return code.replace(/^auth\//, '').replace(/^firestore\//, '').slice(0, 22);
     }
 
-    async function connectCloud() {
-      let firebaseConfig = null;
-      if (rawConfig) {
-        try {
-          firebaseConfig = JSON.parse(rawConfig);
-        } catch (err) {
-          firebaseConfig = null;
-        }
-      }
-      if (!firebaseConfig && manualFirebaseConfig && manualFirebaseConfig.apiKey) {
-        firebaseConfig = manualFirebaseConfig;
-      }
-      if (!firebaseConfig) {
-        setSaveBadge('Local only', 'warn');
-        return;
-      }
+    window.initCloudWorkspace = async function() {
       try {
-        const app = initializeApp(firebaseConfig);
-        cloudAuth = getAuth(app);
-        cloudDb = getFirestore(app);
-
+        const app = getApps().length ? getApp() : initializeApp(manualFirebaseConfig);
+        window.cloudAuth = getAuth(app);
+        window.cloudDb = getFirestore(app);
+        let cred = null;
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(cloudAuth, __initial_auth_token);
+          try {
+            cred = await signInWithCustomToken(window.cloudAuth, __initial_auth_token);
+          } catch (tokenErr) {
+            // Fall back to anonymous auth if a host-injected token mismatches the project
+            cred = await signInAnonymously(window.cloudAuth);
+          }
         } else {
-          await signInAnonymously(cloudAuth);
+          cred = await signInAnonymously(window.cloudAuth);
         }
-        cloudUser = cloudAuth.currentUser;
-        if (!cloudUser) return;
-
+        window.cloudUser = (cred && cred.user) || window.cloudAuth.currentUser;
+        cloudAuth = window.cloudAuth;
+        cloudDb = window.cloudDb;
+        cloudUser = window.cloudUser;
+        if (!cloudUser) {
+          setSaveBadge(`Saved locally (${activeRoomId})`, 'warn');
+          return;
+        }
         window.subscribeToWorkspaceRoom(activeRoomId);
         window.syncStateToCloud();
       } catch (err) {
-        console.warn('Cloud sync unavailable:', err);
-        setSaveBadge('Saved locally', 'warn');
+        console.warn('Cloud sync error:', err);
+        setSaveBadge(`Saved locally (${shortSyncError(err)})`, 'warn');
       }
-    }
+    };
 
     window.subscribeToWorkspaceRoom = function(roomId) {
       if (!cloudDb || !cloudUser) return;
-      const normalizedRoom = normalizeRoomId(roomId);
-      activeRoomId = normalizedRoom;
-      if (unsubscribeCloud) {
-        unsubscribeCloud();
-        unsubscribeCloud = null;
-      }
-      const ref = getRoomDocRef(cloudDb, normalizedRoom);
+      if (unsubscribeCloud) unsubscribeCloud();
+      const ref = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', roomId);
       unsubscribeCloud = onSnapshot(ref, (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
-        if (!data || !Array.isArray(data.cohorts) || data.cohorts.length === 0) return;
+        if (!data || !Array.isArray(data.cohorts) || !data.cohorts.length) return;
         isApplyingRemoteState = true;
         state = {
           activeCohortId: data.activeCohortId || data.cohorts[0].id,
           blankLinesBetweenDates: data.blankLinesBetweenDates !== false,
           cohorts: data.cohorts,
         };
-        if (!state.cohorts.some(c => c.id === state.activeCohortId)) {
-          state.activeCohortId = state.cohorts[0].id;
-        }
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         lastSyncedAt = typeof data.updatedAt === 'number' ? data.updatedAt : Date.now();
         render();
-        const timeStr = formatSyncTime(lastSyncedAt);
-        setSaveBadge(`Synced (${normalizedRoom})${timeStr ? ` · ${timeStr}` : ''}`, 'sync');
+        setSaveBadge(`Synced (${roomId}) · ${formatSyncTime(lastSyncedAt)}`, 'sync');
         isApplyingRemoteState = false;
       }, (err) => {
         console.warn('Snapshot error:', err);
-        setSaveBadge(`Sync error (${normalizedRoom})`, 'warn');
-        showToast('Cloud read error — check Console');
+        setSaveBadge(`Sync error (${shortSyncError(err)})`, 'warn');
       });
     };
 
     window.syncStateToCloud = async function() {
       if (!cloudDb || !cloudUser) return;
-      const normalizedRoom = normalizeRoomId(activeRoomId);
-      activeRoomId = normalizedRoom;
       try {
-        const ref = getRoomDocRef(cloudDb, normalizedRoom);
         const now = Date.now();
+        const ref = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'schedule_workspaces', activeRoomId);
         await setDoc(ref, {
           activeCohortId: state.activeCohortId,
           blankLinesBetweenDates: Boolean(state.blankLinesBetweenDates),
@@ -1347,16 +980,16 @@
           updatedAt: now,
         }, { merge: true });
         lastSyncedAt = now;
-        const timeStr = formatSyncTime(lastSyncedAt);
-        setSaveBadge(`Synced (${normalizedRoom})${timeStr ? ` · ${timeStr}` : ''}`, 'sync');
+        setSaveBadge(`Synced (${activeRoomId}) · ${formatSyncTime(now)}`, 'sync');
       } catch (err) {
-        console.warn('Cloud write failed:', err);
-        setSaveBadge(`Sync failed (${normalizedRoom})`, 'warn');
-        showToast('Cloud save failed — exported local copy only');
+        console.warn('Cloud write error:', err);
+        setSaveBadge(`Sync error (${shortSyncError(err)})`, 'warn');
       }
     };
 
-    window.initCloudWorkspace = connectCloud;
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      window.initCloudWorkspace();
+    }
   </script>
 </body>
 </html>
